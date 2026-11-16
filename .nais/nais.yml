@@ -80,6 +80,8 @@ spec:
       {{#if tokengeneratorer}}
         - application: azure-token-generator
           namespace: nais
+        - application: tokenx-token-generator
+          namespace: nais
       {{/if}}
     outbound:
       rules:
