@@ -142,7 +142,7 @@ dependencies {
     testImplementation("no.nav.tiltakspenger.libs:konsist-regler:$felleslibVersion")
     testImplementation("io.mockk:mockk:$mockkVersion")
     testImplementation("io.mockk:mockk-dsl-jvm:$mockkVersion")
-    // Brukes til å lage test-token (PlainJWT). Tidligere transitivt via mock-oauth2-server.
+    // Brukes til å lage test-token (PlainJWT).
     testImplementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
     testImplementation("io.kotest:kotest-assertions-json:$kotestVersion")
