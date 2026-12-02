@@ -38,7 +38,7 @@ sealed interface EnvironmentConfig {
 
 data object LocalConfig : EnvironmentConfig {
     override val environmentProfile = EnvironmentProfile.LOCAL
-    override val httpPort = 8080
+    override val httpPort = 8086
     override val logbackConfigurationFile = "logback.local.xml"
 
     // Leader election kjører kun i Nais, men verdien må finnes for at oppslaget ikke skal feile lokalt.
@@ -56,7 +56,7 @@ data object LocalConfig : EnvironmentConfig {
     override val dokarkivUrl = "http://localhost:8484"
 
     override val saksbehandlingApiScope = "localhost"
-    override val saksbehandlingApiUrl = "http://host.docker.internal:8080"
+    override val saksbehandlingApiUrl = "http://localhost:8080"
 
     override val pdfgenrsUrl = "http://localhost:8084"
     override val avUrl = "http://localhost:8484/av"

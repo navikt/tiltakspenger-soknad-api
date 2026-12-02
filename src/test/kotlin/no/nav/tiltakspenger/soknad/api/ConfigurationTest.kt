@@ -28,7 +28,7 @@ class ConfigurationTest {
 
     @Test
     fun `lokale verdier finnes for alt appen trenger ved oppstart`() {
-        Configuration.httpPort shouldBe 8080
+        Configuration.httpPort shouldBe 8086
         Configuration.logbackConfigurationFile shouldBe "logback.local.xml"
         Configuration.electorPath shouldContain "localhost"
         Configuration.database().url shouldContain "jdbc:postgresql://"
