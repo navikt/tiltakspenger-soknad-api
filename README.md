@@ -18,7 +18,7 @@ For hvilke versjoner som brukes, [se byggefilen](build.gradle.kts)
 Kjør `main()` i `LokalMain.kt` (i testkildene).
 Det eneste som må kjøre ved siden av, er postgres — og den starter `LokalMain` for deg.
 
-Svarer ikke databasen på porten fra `Configuration` (5436), letes `docker-compose-soknad.yml` opp oppover fra repoet (den ligger i monorepo-rota), tjenesten `postgresSoknad` startes med `docker compose up -d`, og vi venter til den tar imot tilkoblinger.
+Svarer ikke databasen på porten fra `Configuration` (5436), letes `docker-compose.yml` opp oppover fra repoet (den ligger i monorepo-rota), tjenesten `postgresSoknad` startes med `docker compose up -d`, og vi venter til den tar imot tilkoblinger.
 Kjører den allerede, gjøres ingenting.
 Porten og det navngitte volumet er de samme som før, så dataene dine overlever både omstart av appen og av containeren.
 Går noe galt — docker er ikke startet, compose-fila finnes ikke, porten er opptatt av noe annet — får du en feilmelding som sier hva som er galt og hva du gjør med det.
@@ -31,7 +31,7 @@ Oppstartslogikken er delt med de andre appene og ligger i `tiltakspenger-libs:lo
 Vil du fortsatt starte databasen selv, er kommandoen:
 
 ```sh
-docker compose -f ../docker-compose-soknad.yml up postgresSoknad
+docker compose -f ../docker-compose.yml up postgresSoknad
 ```
 
 `LokalMain` kjører nøyaktig samme `start()`-rutine som i drift, men med `LokalApplicationContext`.

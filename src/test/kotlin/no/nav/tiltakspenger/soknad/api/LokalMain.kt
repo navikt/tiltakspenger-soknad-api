@@ -28,10 +28,7 @@ fun main() {
     val postgres = LokalPostgresConfig.fraJdbcUrl(
         jdbcUrl = Configuration.database().url,
         composeTjeneste = "postgresSoknad",
-    ).map { config ->
-        // Søknad har sitt eget compose-oppsett i monorepo-rota, ved siden av docker-compose.yml.
-        config.copy(composefilnavn = listOf("docker-compose-soknad.yml"))
-    }.flatMap { config ->
+    ).flatMap { config ->
         startLokalPostgres(config = config, clock = clock)
     }.getOrElse { feil ->
         log.error(feil.årsak) { feil.somMelding() }
