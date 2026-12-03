@@ -69,14 +69,28 @@ class SøknadRoutesTest {
     fun `post med vedlegg virussjekker vedlegget og lagrer det`() {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
-            tac.clamAvTransport.leggIKøJson("""[{"filename":"0-vedlegg-1.pdf","result":"OK"}]""")
+            tac.clamAvTransport.leggIKøJson("""[{"filename":"0","result":"OK"}]""")
 
             postSøknad(token, vedlegg = listOf(enkelPdf())).status shouldBe HttpStatusCode.Created
 
-            tac.clamAvTransport.mottatteKall.single().bodyTekst.contains("vedlegg-1.pdf") shouldBe true
+            tac.clamAvTransport.mottatteKall.single().bodyTekst.contains("vedlegg-1.pdf") shouldBe false
             val lagret = tac.søknadRepo.alle.single()
             lagret.vedlegg.single().filnavn shouldBe "vedlegg-1.pdf"
             lagret.vedlegg.single().contentType shouldBe "application/pdf"
+        }
+    }
+
+    @Test
+    fun `post med vedlegg som har skråstrek i filnavnet gir 201`() {
+        // ClamAV kjører filepath.Base på filnavnet, så "mappe/under.pdf" ville kommet tilbake som "under.pdf" og ikke matchet det vi sendte.
+        medTestApplikasjon { tac ->
+            val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
+            tac.clamAvTransport.leggIKøJson("""[{"filename":"0","result":"OK"}]""")
+
+            postSøknad(token, vedlegg = listOf(enkelPdf()), vedleggsnavn = listOf("mappe/under.pdf")).status shouldBe HttpStatusCode.Created
+
+            tac.clamAvTransport.mottatteKall.single().bodyTekst.contains("""filename="0"""") shouldBe true
+            tac.søknadRepo.alle.single().vedlegg.single().filnavn shouldBe "mappe/under.pdf"
         }
     }
 
@@ -85,7 +99,7 @@ class SøknadRoutesTest {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
             val filnavn = (1..MAKS_ANTALL_VEDLEGG).map { "vedlegg-$it.pdf" }
-            tac.clamAvTransport.leggIKøJson(filnavn.mapIndexed { index, navn -> """{"filename":"$index-$navn","result":"OK"}""" }.joinToString(",", "[", "]"))
+            tac.clamAvTransport.leggIKøJson(filnavn.indices.joinToString(",", "[", "]") { index -> """{"filename":"$index","result":"OK"}""" })
 
             postSøknad(token, vedlegg = List(MAKS_ANTALL_VEDLEGG) { enkelPdf() }).status shouldBe HttpStatusCode.Created
 
@@ -125,7 +139,7 @@ class SøknadRoutesTest {
     fun `post med vedlegg som inneholder skadevare gir 400 og lagrer ingenting`() {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
-            tac.clamAvTransport.leggIKøJson("""[{"filename":"0-vedlegg-1.pdf","result":"FOUND"}]""")
+            tac.clamAvTransport.leggIKøJson("""[{"filename":"0","result":"FOUND"}]""")
 
             postSøknad(token, vedlegg = listOf(enkelPdf())).status shouldBe HttpStatusCode.BadRequest
 
@@ -137,7 +151,7 @@ class SøknadRoutesTest {
     fun `post gir 500 når virusskanningen av en fil feiler`() {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
-            tac.clamAvTransport.leggIKøJson("""[{"filename":"0-vedlegg-1.pdf","result":"ERROR"}]""")
+            tac.clamAvTransport.leggIKøJson("""[{"filename":"0","result":"ERROR"}]""")
 
             postSøknad(token, vedlegg = listOf(enkelPdf())).status shouldBe HttpStatusCode.InternalServerError
 
@@ -161,7 +175,7 @@ class SøknadRoutesTest {
     fun `post gir 500 når kallet til ClamAV feiler`() {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
-            tac.clamAvTransport.leggIKøStatus(503, """[{"filename":"0-vedlegg-1.pdf","result":"ERROR","virus":"","error":"timeout"}]""")
+            tac.clamAvTransport.leggIKøStatus(503, """[{"filename":"0","result":"ERROR","virus":"","error":"timeout"}]""")
 
             postSøknad(token, vedlegg = listOf(enkelPdf())).status shouldBe HttpStatusCode.InternalServerError
 

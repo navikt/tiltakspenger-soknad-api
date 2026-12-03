@@ -30,6 +30,9 @@ import kotlin.time.Duration.Companion.seconds
  * Skannefeil gir `503` fra ClamAV og blir til [HttpKlientError.UventetStatus].
  * [AvService] logger bodyen i sikkerloggen uten å tolke den.
  * Vedleggene lastes opp som `multipart/form-data` med én del per fil, akkurat som før migreringen.
+ * Filnavnet på hver del er indeksen til vedlegget, ikke brukerens filnavn.
+ * ClamAV bruker filnavnet som nøkkel i svaret og forkorter det med `filepath.Base`, så et brukerfilnavn med `/` kommer tilbake endret.
+ * Brukeren kan velge vilkårlige tegn og like navn, mens indeksen alltid er unik og kommer uendret tilbake.
  * Tar en [Nel] fordi en virusskanning uten filer er meningsløs; kallstedet har allerede tatt stilling til det tilfellet.
  * ClamAV kjører i klusteret uten autentisering, derfor [KlientAuth.Ingen].
  * Ingen retry, som før: en virusskanning av vedlegg på flere megabyte skal ikke gjentas automatisk.
@@ -57,32 +60,16 @@ class ClamAvClient(
     override suspend fun scan(vedleggsListe: Nel<Vedlegg>): Either<HttpKlientError, List<AvSjekkResultat>> =
         httpKlient.postMultipart<List<AvSjekkResultat>>(
             uri = uri,
-            // Feltnavnene er indeksbaserte, som før migreringen; MultipartDeler håndhever at både de og filnavnene er unike.
             deler = vedleggsListe.mapIndexed { index, vedlegg ->
                 MultipartDel(
                     feltnavn = "file$index",
-                    filnavn = vedlegg.filnavn.medIndeksprefiks(index),
+                    filnavn = index.toString(),
                     contentType = vedlegg.contentType,
                     innhold = vedlegg.dokument,
                 )
             }.tilMultipartDeler(),
         ).map { it.body }
 }
-
-/**
- * Gjør filnavnet unikt innenfor én skanning ved å sette delens indeks foran.
- *
- * ClamAV nøkler skanneresultatene på filnavn (`files[header.Filename] = buf`), så to vedlegg som heter det samme ville kollapset til én oppføring og latt den ene gå uskannet gjennom.
- * Brukeren velger filnavnene selv, og to like er fullt lovlig i en søknad — derfor må vi gjøre dem unike her.
- * `MultipartDeler` avviser duplikater, så uten dette ville en slik søknad i stedet velta med en `IllegalArgumentException`.
- *
- * Prefiks framfor suffiks fordi filendelsen da blir stående sist, der den hører hjemme: `0-cv.pdf` i stedet for `cv.pdf-0`.
- * Navnene blir garantert unike uansett hva brukeren har kalt filene: indeksen er rene siffer avsluttet med bindestrek, så to ulike indekser skiller lag allerede før filnavnet begynner.
- * Et filnavn som selv ser ut som et prefiks endrer ikke på det — `1-cv.pdf` med indeks 1 blir `1-1-cv.pdf`, som ingen annen indeks kan produsere.
- *
- * Navnet kommer prefikset tilbake i skanneresultatet, og det er verdiene [AvService] logger til sikkerlogg — indeksen gjør det da lettere å se hvilket vedlegg i rekkefølgen det gjaldt.
- */
-fun String.medIndeksprefiks(indeks: Int): String = "$indeks-$this"
 
 data class AvSjekkResultat(
     @JsonProperty("filename") val filnavn: String,

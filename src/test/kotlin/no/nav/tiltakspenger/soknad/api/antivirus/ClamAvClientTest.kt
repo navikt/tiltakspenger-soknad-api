@@ -27,7 +27,7 @@ class ClamAvClientTest {
             wiremock.stubFor(
                 post(urlEqualTo("/scan")).willReturn(
                     aResponse().withStatus(200).withHeader("Content-Type", "application/json")
-                        .withBody("""[{"filename":"0-søknad.pdf","result":"OK"}]"""),
+                        .withBody("""[{"filename":"0","result":"OK"}]"""),
                 ),
             )
 
@@ -36,8 +36,8 @@ class ClamAvClientTest {
                     .scan(nonEmptyListOf(pdfVedlegg))
                     .getOrFail()
 
-                // Filnavnet kommer prefikset tilbake fordi det er prefikset vi sendte — ClamAV ekkoer nøkkelen sin.
-                resultat shouldBe listOf(AvSjekkResultat(filnavn = "0-søknad.pdf", resultat = Status.OK))
+                // ClamAV ekkoer filnavnet vi sendte, og det er indeksen.
+                resultat shouldBe listOf(AvSjekkResultat(filnavn = "0", resultat = Status.OK))
                 // At WireMock klarer å parse delen, beviser at multipart-framingen er gyldig for en ekte server.
                 val mottattDel = wiremock.findAll(postRequestedFor(urlEqualTo("/scan"))).single().parts!!.single()
                 mottattDel.name shouldBe "file0"
@@ -47,10 +47,10 @@ class ClamAvClientTest {
     }
 
     @Test
-    fun `hvert vedlegg blir sin egen multipart-del med filnavn og content-type`() = runTest {
+    fun `hvert vedlegg blir sin egen multipart-del med indeksen som filnavn og content-type`() = runTest {
         val transport = FakeHttpTransport()
         transport.leggIKøJson(
-            """[{"filename":"0-søknad.pdf","result":"OK"},{"filename":"1-bilde.png","result":"FOUND"}]""",
+            """[{"filename":"0","result":"OK"},{"filename":"1","result":"FOUND"}]""",
         )
 
         val resultat = ClamAvClient(avEndpoint = "http://clamav/scan", clock = fixedClock, transport = transport)
@@ -58,8 +58,8 @@ class ClamAvClientTest {
             .getOrFail()
 
         resultat shouldBe listOf(
-            AvSjekkResultat(filnavn = "0-søknad.pdf", resultat = Status.OK),
-            AvSjekkResultat(filnavn = "1-bilde.png", resultat = Status.FOUND),
+            AvSjekkResultat(filnavn = "0", resultat = Status.OK),
+            AvSjekkResultat(filnavn = "1", resultat = Status.FOUND),
         )
 
         val kall = transport.mottatteKall.single()
@@ -69,20 +69,21 @@ class ClamAvClientTest {
         // ClamAV er en plattformtjeneste uten autentisering.
         kall.request.headers().firstValue("Authorization").isPresent shouldBe false
 
-        // Delenes headere skrives som UTF-8, så norske tegn i filnavn må dekodes som UTF-8 for å kunne assertes.
         val body = String(kall.bodyBytes, Charsets.UTF_8)
-        body shouldContain """name="file0"; filename="0-søknad.pdf""""
+        // Brukerens filnavn skal ikke til ClamAV.
+        body.contains("søknad.pdf") shouldBe false
+        body shouldContain """name="file0"; filename="0""""
         body shouldContain "Content-Type: application/pdf"
-        body shouldContain """name="file1"; filename="1-bilde.png""""
+        body shouldContain """name="file1"; filename="1""""
         body shouldContain "Content-Type: image/png"
     }
 
     @Test
     fun `to vedlegg med samme filnavn får ulike filnavn på wire, slik at begge blir skannet`() = runTest {
-        // Uten indeksprefikset ville ClamAV nøklet begge delene på "cv.pdf", returnert ett resultat, og latt det ene vedlegget gå uskannet.
+        // Med brukerens filnavn ville ClamAV nøklet begge delene på "cv.pdf", returnert ett resultat, og latt det ene vedlegget gå uskannet.
         // MultipartDeler avviser dessuten duplikate filnavn, så kallet ville aldri kommet ut i det hele tatt.
         val transport = FakeHttpTransport()
-        transport.leggIKøJson("""[{"filename":"0-cv.pdf","result":"OK"},{"filename":"1-cv.pdf","result":"FOUND"}]""")
+        transport.leggIKøJson("""[{"filename":"0","result":"OK"},{"filename":"1","result":"FOUND"}]""")
 
         val førsteCv = Vedlegg(filnavn = "cv.pdf", contentType = "application/pdf", dokument = byteArrayOf(1))
         val andreCv = Vedlegg(filnavn = "cv.pdf", contentType = "application/pdf", dokument = byteArrayOf(2))
@@ -92,47 +93,32 @@ class ClamAvClientTest {
             .getOrFail()
 
         resultat shouldBe listOf(
-            AvSjekkResultat(filnavn = "0-cv.pdf", resultat = Status.OK),
-            AvSjekkResultat(filnavn = "1-cv.pdf", resultat = Status.FOUND),
+            AvSjekkResultat(filnavn = "0", resultat = Status.OK),
+            AvSjekkResultat(filnavn = "1", resultat = Status.FOUND),
         )
 
         val body = String(transport.mottatteKall.single().bodyBytes, Charsets.UTF_8)
-        body shouldContain """name="file0"; filename="0-cv.pdf""""
-        body shouldContain """name="file1"; filename="1-cv.pdf""""
-    }
-
-    @Test
-    fun `indeksprefikset gir unike navn uansett hva brukeren har kalt filene`() {
-        // Indeksen er rene siffer avsluttet med bindestrek, så to ulike indekser skiller lag før filnavnet begynner
-        // — heller ikke et filnavn som selv ser ut som et prefiks kan kollidere.
-        listOf("cv.pdf" to 1, "cv" to 11, "1-cv.pdf" to 0, "1-cv.pdf" to 1, "1-cv.pdf" to 11)
-            .map { (navn, indeks) -> navn.medIndeksprefiks(indeks) }
-            .let { it shouldBe it.distinct() }
-    }
-
-    @Test
-    fun `prefikset lar filendelsen stå sist`() {
-        // Hele poenget med prefiks framfor suffiks: "0-cv.pdf" er fortsatt gjenkjennelig som en PDF, "cv.pdf-0" er ikke.
-        "cv.pdf".medIndeksprefiks(0) shouldBe "0-cv.pdf"
+        body shouldContain """name="file0"; filename="0""""
+        body shouldContain """name="file1"; filename="1""""
     }
 
     @Test
     fun `fil som ikke ble skannet kommer tilbake som ERROR, og ukjente felt velter ikke deserialiseringen`() = runTest {
         val transport = FakeHttpTransport()
-        transport.leggIKøJson("""[{"filename":"0-søknad.pdf","result":"ERROR","virus":"","error":"clamd lukket forbindelsen"}]""")
+        transport.leggIKøJson("""[{"filename":"0","result":"ERROR","virus":"","error":"clamd lukket forbindelsen"}]""")
 
         val resultat = ClamAvClient(avEndpoint = "http://clamav/scan", clock = fixedClock, transport = transport)
             .scan(nonEmptyListOf(pdfVedlegg))
             .getOrFail()
 
-        resultat shouldBe listOf(AvSjekkResultat(filnavn = "0-søknad.pdf", resultat = Status.ERROR))
+        resultat shouldBe listOf(AvSjekkResultat(filnavn = "0", resultat = Status.ERROR))
     }
 
     @Test
     fun `feilstatus fra clamav gir Left`() = runTest {
         // Slik svarer v2 når én eller flere filer ikke ble skannet.
         val transport = FakeHttpTransport()
-        transport.leggIKøStatus(503, body = """[{"filename":"0-søknad.pdf","result":"ERROR","virus":"","error":"timeout"}]""")
+        transport.leggIKøStatus(503, body = """[{"filename":"0","result":"ERROR","virus":"","error":"timeout"}]""")
 
         val feil = ClamAvClient(avEndpoint = "http://clamav/scan", clock = fixedClock, transport = transport)
             .scan(nonEmptyListOf(pdfVedlegg))

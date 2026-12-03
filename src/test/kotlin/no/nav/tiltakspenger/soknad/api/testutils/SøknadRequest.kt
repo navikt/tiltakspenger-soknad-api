@@ -23,6 +23,7 @@ suspend fun ApplicationTestBuilder.postSøknad(
     token: String?,
     søknadJson: String? = spørsmålsbesvarelser().toJsonString(),
     vedlegg: List<ByteArray> = emptyList(),
+    vedleggsnavn: List<String> = vedlegg.indices.map { "vedlegg-${it + 1}.pdf" },
     ukjentFormItem: Boolean = false,
 ): HttpResponse = client.post(SØKNAD_PATH) {
     token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
@@ -45,7 +46,7 @@ suspend fun ApplicationTestBuilder.postSøknad(
                         fil,
                         Headers.build {
                             append(HttpHeaders.ContentType, "application/pdf")
-                            append(HttpHeaders.ContentDisposition, """filename="vedlegg-${indeks + 1}.pdf"""")
+                            append(HttpHeaders.ContentDisposition, """filename="${vedleggsnavn[indeks]}"""")
                         },
                     )
                 }
