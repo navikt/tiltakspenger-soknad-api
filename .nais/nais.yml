@@ -5,12 +5,6 @@ metadata:
   namespace: tpts
   labels:
     team: tpts
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
-    # Gjelder bare ingressen i dev; BFF-en kaller appen direkte. Samme grense som ingressen til tiltakspenger-soknad.
-    nginx.ingress.kubernetes.io/proxy-body-size: "60m"
-    config.linkerd.io/proxy-outbound-connect-timeout: 3000ms
 spec:
   image: {{ image }}
   port: 8080
