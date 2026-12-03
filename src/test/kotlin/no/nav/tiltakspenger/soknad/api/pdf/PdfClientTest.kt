@@ -130,20 +130,14 @@ class PdfClientTest {
     }
 
     @Test
-    fun `pdf-vedlegg går veien om ett bilde-kall per side`() = runTest {
+    fun `pdf-vedlegg sendes videre uendret uten kall til pdfgenrs`() = runTest {
         val transport = FakeHttpTransport()
-        // Bildekallene må svare med ekte pdf-er, siden sidene slås sammen igjen etterpå.
-        repeat(2) { transport.leggIKøBytes(enkelPdf(antallSider = 1), contentType = "application/pdf") }
+        val original = vedlegg(enkelPdf(antallSider = 2), "application/pdf")
 
-        val konvertert = klient(transport)
-            .konverterVedlegg(listOf(vedlegg(enkelPdf(antallSider = 2), "application/pdf")))
-            .getOrFail()
-            .single()
+        val resultat = klient(transport).konverterVedlegg(listOf(original)).getOrFail().single()
 
-        // Filnavnet beholdes for pdf-vedlegg, i motsetning til bilde-vedlegg.
-        konvertert.filnavn shouldBe "bilde.png"
-        transport.mottatteKall.size shouldBe 2
-        transport.mottatteKall.forEach { it.request.headers().firstValue("Content-Type").get() shouldBe IMAGE_PNG }
+        resultat shouldBe original
+        transport.mottatteKall.size shouldBe 0
     }
 
     @Test

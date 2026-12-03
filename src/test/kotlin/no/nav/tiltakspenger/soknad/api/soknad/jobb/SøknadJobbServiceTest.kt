@@ -19,6 +19,7 @@ import no.nav.tiltakspenger.soknad.api.testutils.søkerRespons
 import no.nav.tiltakspenger.soknad.api.util.genererMottattSøknadForTest
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
 import org.junit.jupiter.api.Test
+import java.util.Base64
 
 /**
  * Ende-til-ende for bakgrunnsjobbene: fra det som ligger i repoet, gjennom servicene og de ekte klientene, og ut på transporten.
@@ -126,23 +127,20 @@ class SøknadJobbServiceTest {
     }
 
     @Test
-    fun `journalførLagredeSøknader konverterer vedlegg til pdf før journalføring`() = runTest {
+    fun `journalførLagredeSøknader arkiverer pdf-vedlegg uendret`() = runTest {
         val tac = TestApplicationContext()
-        val vedlegg = Vedlegg(filnavn = "vedlegg.pdf", contentType = "application/pdf", dokument = enkelPdf())
+        val pdf = enkelPdf(antallSider = 2)
+        val vedlegg = Vedlegg(filnavn = "vedlegg.pdf", contentType = "application/pdf", dokument = pdf)
         val søknad = tac.medSøknad(tpSøknad(saksnummer = saksnummer, vedlegg = listOf(vedlegg)))
         tac.pdlTransport.leggIKøJson(søkerRespons())
-        // Først søknads-PDF-en, så én PDF per side i vedlegget.
-        tac.pdfTransport.leggIKøBytes(enkelPdf(), contentType = "application/pdf")
         tac.pdfTransport.leggIKøBytes(enkelPdf(), contentType = "application/pdf")
         tac.dokarkivTransport.leggIKøJson("""{"journalpostId":"15","journalpostferdigstilt":true}""")
 
         tac.søknadJobbService.journalførLagredeSøknader(correlationId)
 
         tac.søknadRepo.hentSøknad(søknad.id)?.journalført shouldNotBe null
-        tac.pdfTransport.mottatteKall.map { it.uri.path } shouldBe listOf(
-            "/api/v1/genpdf/tpts/soknad",
-            "/api/v1/genpdf/image/tpts",
-        )
+        tac.pdfTransport.mottatteKall.map { it.uri.path } shouldBe listOf("/api/v1/genpdf/tpts/soknad")
+        tac.dokarkivTransport.mottatteKall.single().bodyTekst shouldContain Base64.getEncoder().encodeToString(pdf)
     }
 
     @Test
@@ -183,7 +181,8 @@ class SøknadJobbServiceTest {
     @Test
     fun `journalførLagredeSøknader hopper over søknaden når vedleggskonverteringen feiler`() = runTest {
         val tac = TestApplicationContext()
-        val vedlegg = Vedlegg(filnavn = "vedlegg.pdf", contentType = "application/pdf", dokument = enkelPdf())
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        val vedlegg = Vedlegg(filnavn = "bilde.png", contentType = "image/png", dokument = png)
         val søknad = tac.medSøknad(tpSøknad(saksnummer = saksnummer, vedlegg = listOf(vedlegg)))
         tac.pdlTransport.leggIKøJson(søkerRespons())
         tac.pdfTransport.leggIKøBytes(enkelPdf(), contentType = "application/pdf")

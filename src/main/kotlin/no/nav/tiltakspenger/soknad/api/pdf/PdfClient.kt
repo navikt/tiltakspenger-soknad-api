@@ -12,12 +12,10 @@ import no.nav.tiltakspenger.libs.httpklient.infra.kall.NavHeadere
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.HttpTransport
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.JavaHttpTransport
 import no.nav.tiltakspenger.soknad.api.domain.Søknad
-import no.nav.tiltakspenger.soknad.api.util.Bilde
 import no.nav.tiltakspenger.soknad.api.util.Detect.APPLICATON_PDF
 import no.nav.tiltakspenger.soknad.api.util.Detect.IMAGE_JPEG
 import no.nav.tiltakspenger.soknad.api.util.Detect.IMAGE_PNG
 import no.nav.tiltakspenger.soknad.api.util.Detect.detect
-import no.nav.tiltakspenger.soknad.api.util.PdfTools
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
 import java.net.URI
 import java.time.Clock
@@ -31,7 +29,7 @@ const val SOKNAD_TEMPLATE = "soknad"
 
 /**
  * Klient for å generere søknads-PDF-er via tiltakspenger-pdfgenrs.
- * Konverteringen av vedlegg (bilde → PDF) går mot den samme tjenesten.
+ * Bildevedlegg (PNG og JPEG) konverteres til PDF mot den samme tjenesten; PDF-vedlegg sendes videre uendret.
  *
  * Kildekode: https://github.com/navikt/tiltakspenger-pdfgenrs
  * Dokumentasjon: README-en i kildekode-repoet
@@ -87,17 +85,11 @@ class PdfClient(
 
     private suspend fun konverter(vedlegg: Vedlegg): Either<KunneIkkeKonvertereVedlegg, Vedlegg> = either {
         when (val contentType = vedlegg.dokument.detect()) {
-            APPLICATON_PDF -> {
-                // PDF-er går veien om bilder for å flate ut skjemafelter og annet som Gosys ikke viser.
-                val enkeltsider = PdfTools.konverterPdfTilBilder(vedlegg.dokument).map { bilde ->
-                    genererPdfFraBilde(bilde).mapLeft { KunneIkkeKonvertereVedlegg.KallFeilet(it) }.bind()
-                }
-                // Nel.map bevarer ikke-tomheten, så sammenslåingen får den garantien den trenger.
-                Vedlegg(vedlegg.filnavn, APPLICATON_PDF, PdfTools.slåSammenPdfer(enkeltsider))
-            }
+            // Brukerens PDF arkiveres slik den ble lastet opp; dokarkiv godtar filtype PDF for variantformat ARKIV.
+            APPLICATON_PDF -> vedlegg
 
             IMAGE_PNG, IMAGE_JPEG -> {
-                val pdfFraBilde = genererPdfFraBilde(Bilde(contentType, vedlegg.dokument))
+                val pdfFraBilde = genererPdfFraBilde(vedlegg.dokument, contentType)
                     .mapLeft { KunneIkkeKonvertereVedlegg.KallFeilet(it) }
                     .bind()
                 Vedlegg("${vedlegg.filnavn}-konvertert.pdf", APPLICATON_PDF, pdfFraBilde)
@@ -107,11 +99,11 @@ class PdfClient(
         }
     }
 
-    private suspend fun genererPdfFraBilde(bilde: Bilde): Either<HttpKlientError, ByteArray> =
+    private suspend fun genererPdfFraBilde(bilde: ByteArray, contentType: String): Either<HttpKlientError, ByteArray> =
         httpKlient.postBytesMotPdf(
             uri = bildeUri,
-            bytes = bilde.data,
-            contentType = bilde.type,
+            bytes = bilde,
+            contentType = contentType,
             headere = listOf(NavHeadere.xCorrelationId(UUID.randomUUID().toString())),
         ).map { it.body }
 }

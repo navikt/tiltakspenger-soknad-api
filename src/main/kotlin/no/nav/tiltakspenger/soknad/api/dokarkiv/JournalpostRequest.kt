@@ -123,7 +123,8 @@ sealed class DokumentVariant {
         override val fysiskDokument: String,
         override val filnavn: String,
     ) : DokumentVariant() {
-        override val filtype: String = "PDFA"
+        // Brukerens egne PDF-er er sjelden PDF/A, og dokarkiv godtar PDF for ARKIV.
+        override val filtype: String = "PDF"
         override val variantformat: String = "ARKIV"
     }
 
