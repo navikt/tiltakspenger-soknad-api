@@ -26,6 +26,9 @@ import kotlin.time.Duration.Companion.seconds
  * Slack: #nais
  * Teamkatalog: ikke aktuelt (plattformtjeneste)
  *
+ * Bruker v2 av API-et, som svarer `ERROR` når ClamAV ikke fikk skannet en fil.
+ * Skannefeil gir `503` fra ClamAV og blir til [HttpKlientError.UventetStatus].
+ * [AvService] logger bodyen i sikkerloggen uten å tolke den.
  * Vedleggene lastes opp som `multipart/form-data` med én del per fil, akkurat som før migreringen.
  * Tar en [Nel] fordi en virusskanning uten filer er meningsløs; kallstedet har allerede tatt stilling til det tilfellet.
  * ClamAV kjører i klusteret uten autentisering, derfor [KlientAuth.Ingen].
@@ -82,8 +85,8 @@ class ClamAvClient(
 fun String.medIndeksprefiks(indeks: Int): String = "$indeks-$this"
 
 data class AvSjekkResultat(
-    @JsonProperty("Filename") val filnavn: String,
-    @JsonProperty("Result") val resultat: Status,
+    @JsonProperty("filename") val filnavn: String,
+    @JsonProperty("result") val resultat: Status,
 )
 
 enum class Status {

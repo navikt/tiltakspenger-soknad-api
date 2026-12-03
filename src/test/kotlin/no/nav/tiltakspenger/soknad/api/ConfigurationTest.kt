@@ -66,7 +66,7 @@ class ConfigurationTest {
         DevConfig.tiltakshistorikkScope shouldBe "dev-gcp:team-mulighetsrommet:tiltakshistorikk"
         DevConfig.tiltakshistorikkUrl shouldBe "http://tiltakshistorikk.team-mulighetsrommet"
         DevConfig.pdfgenrsUrl shouldBe "http://tiltakspenger-pdfgenrs"
-        DevConfig.avUrl shouldBe "http://clamav.nais-system/scan"
+        DevConfig.avUrl shouldBe "http://clamav.nais-system/api/v2/scan"
         DevConfig.identhendelseTopic shouldBe "tpts.identhendelse-v1"
         DevConfig.logbackConfigurationFile shouldBe "logback.xml"
     }
@@ -83,7 +83,7 @@ class ConfigurationTest {
         ProdConfig.tiltakshistorikkScope shouldBe "prod-gcp:team-mulighetsrommet:tiltakshistorikk"
         ProdConfig.tiltakshistorikkUrl shouldBe "http://tiltakshistorikk.team-mulighetsrommet"
         ProdConfig.pdfgenrsUrl shouldBe "http://tiltakspenger-pdfgenrs"
-        ProdConfig.avUrl shouldBe "http://clamav.nais-system/scan"
+        ProdConfig.avUrl shouldBe "http://clamav.nais-system/api/v2/scan"
         ProdConfig.identhendelseTopic shouldBe "tpts.identhendelse-v1"
         ProdConfig.logbackConfigurationFile shouldBe "logback.xml"
     }

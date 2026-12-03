@@ -9,6 +9,7 @@ import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.soknad.api.antivirus.AvKlient
 import no.nav.tiltakspenger.soknad.api.antivirus.AvSjekkResultat
 import no.nav.tiltakspenger.soknad.api.antivirus.Status
+import no.nav.tiltakspenger.soknad.api.antivirus.medIndeksprefiks
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
 
 /**
@@ -23,6 +24,8 @@ class AvKlientFake(
 
     override suspend fun scan(vedleggsListe: Nel<Vedlegg>): Either<HttpKlientError, List<AvSjekkResultat>> {
         skannede.update { skannet -> skannet + vedleggsListe.map { it.filnavn } }
-        return vedleggsListe.map { AvSjekkResultat(filnavn = it.filnavn, resultat = standardStatus) }.right()
+        return vedleggsListe.mapIndexed { index, vedlegg ->
+            AvSjekkResultat(filnavn = vedlegg.filnavn.medIndeksprefiks(index), resultat = standardStatus)
+        }.right()
     }
 }

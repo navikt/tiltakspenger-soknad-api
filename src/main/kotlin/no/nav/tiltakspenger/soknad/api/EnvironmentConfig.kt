@@ -89,7 +89,7 @@ data object DevConfig : EnvironmentConfig {
     override val saksbehandlingApiUrl = "http://tiltakspenger-saksbehandling-api"
 
     override val pdfgenrsUrl = "http://tiltakspenger-pdfgenrs"
-    override val avUrl = "http://clamav.nais-system/scan"
+    override val avUrl = "http://clamav.nais-system/api/v2/scan"
 
     override val tiltakshistorikkScope = "dev-gcp:team-mulighetsrommet:tiltakshistorikk"
     override val tiltakshistorikkUrl = "http://tiltakshistorikk.team-mulighetsrommet"
@@ -119,7 +119,7 @@ data object ProdConfig : EnvironmentConfig {
     override val saksbehandlingApiUrl = "http://tiltakspenger-saksbehandling-api"
 
     override val pdfgenrsUrl = "http://tiltakspenger-pdfgenrs"
-    override val avUrl = "http://clamav.nais-system/scan"
+    override val avUrl = "http://clamav.nais-system/api/v2/scan"
 
     override val tiltakshistorikkScope = "prod-gcp:team-mulighetsrommet:tiltakshistorikk"
     override val tiltakshistorikkUrl = "http://tiltakshistorikk.team-mulighetsrommet"

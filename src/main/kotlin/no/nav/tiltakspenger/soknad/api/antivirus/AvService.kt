@@ -36,9 +36,18 @@ class AvService(
         avKlient.scan(vedleggsListe).mapLeft { feil ->
             feil.loggFeil(log, "virussjekk av vedlegg", "Antall vedlegg: ${vedleggsListe.size}", sikkerlogg)
             VirussjekkFeil.KallFeilet(feil)
-        }.flatMap { resultat -> resultat.tilUtfall() }
+        }.flatMap { resultat -> resultat.tilUtfall(vedleggsListe) }
 
-    private fun List<AvSjekkResultat>.tilUtfall(): Either<VirussjekkFeil, Unit> {
+    private fun List<AvSjekkResultat>.tilUtfall(vedleggsListe: Nel<Vedlegg>): Either<VirussjekkFeil, Unit> {
+        val sendteFilnavn = vedleggsListe.mapIndexed { index, vedlegg -> vedlegg.filnavn.medIndeksprefiks(index) }.toSet()
+        val mottatteFilnavn = map { it.filnavn }.toSet()
+        val filerUtenSamsvar = ((sendteFilnavn - mottatteFilnavn) + (mottatteFilnavn - sendteFilnavn)).toNonEmptyListOrNull()
+        if (filerUtenSamsvar != null) {
+            log.error { "Skanneresultatet stemte ikke med vedleggene vi sendte for ${filerUtenSamsvar.size} filer. ${sikkerlogg.seSikkerlogg}" }
+            sikkerlogg.error { "Skanneresultatet stemte ikke med vedleggene vi sendte for filene $filerUtenSamsvar" }
+            return VirussjekkFeil.SkanningFeilet(filerUtenSamsvar).left()
+        }
+
         val filerSomIkkeBleSkannet = filter { it.resultat == Status.ERROR }.map { it.filnavn }.toNonEmptyListOrNull()
         if (filerSomIkkeBleSkannet != null) {
             log.error { "Klarte ikke å virusskanne ${filerSomIkkeBleSkannet.size} av filene. ${sikkerlogg.seSikkerlogg}" }

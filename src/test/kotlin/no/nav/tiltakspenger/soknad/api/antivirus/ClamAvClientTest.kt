@@ -27,7 +27,7 @@ class ClamAvClientTest {
             wiremock.stubFor(
                 post(urlEqualTo("/scan")).willReturn(
                     aResponse().withStatus(200).withHeader("Content-Type", "application/json")
-                        .withBody("""[{"Filename":"0-søknad.pdf","Result":"OK"}]"""),
+                        .withBody("""[{"filename":"0-søknad.pdf","result":"OK"}]"""),
                 ),
             )
 
@@ -50,7 +50,7 @@ class ClamAvClientTest {
     fun `hvert vedlegg blir sin egen multipart-del med filnavn og content-type`() = runTest {
         val transport = FakeHttpTransport()
         transport.leggIKøJson(
-            """[{"Filename":"0-søknad.pdf","Result":"OK"},{"Filename":"1-bilde.png","Result":"FOUND"}]""",
+            """[{"filename":"0-søknad.pdf","result":"OK"},{"filename":"1-bilde.png","result":"FOUND"}]""",
         )
 
         val resultat = ClamAvClient(avEndpoint = "http://clamav/scan", clock = fixedClock, transport = transport)
@@ -82,7 +82,7 @@ class ClamAvClientTest {
         // Uten indeksprefikset ville ClamAV nøklet begge delene på "cv.pdf", returnert ett resultat, og latt det ene vedlegget gå uskannet.
         // MultipartDeler avviser dessuten duplikate filnavn, så kallet ville aldri kommet ut i det hele tatt.
         val transport = FakeHttpTransport()
-        transport.leggIKøJson("""[{"Filename":"0-cv.pdf","Result":"OK"},{"Filename":"1-cv.pdf","Result":"FOUND"}]""")
+        transport.leggIKøJson("""[{"filename":"0-cv.pdf","result":"OK"},{"filename":"1-cv.pdf","result":"FOUND"}]""")
 
         val førsteCv = Vedlegg(filnavn = "cv.pdf", contentType = "application/pdf", dokument = byteArrayOf(1))
         val andreCv = Vedlegg(filnavn = "cv.pdf", contentType = "application/pdf", dokument = byteArrayOf(2))
@@ -117,9 +117,22 @@ class ClamAvClientTest {
     }
 
     @Test
-    fun `feilstatus fra clamav gir Left`() = runTest {
+    fun `fil som ikke ble skannet kommer tilbake som ERROR, og ukjente felt velter ikke deserialiseringen`() = runTest {
         val transport = FakeHttpTransport()
-        transport.leggIKøStatus(503, body = "clamav er nede")
+        transport.leggIKøJson("""[{"filename":"0-søknad.pdf","result":"ERROR","virus":"","error":"clamd lukket forbindelsen"}]""")
+
+        val resultat = ClamAvClient(avEndpoint = "http://clamav/scan", clock = fixedClock, transport = transport)
+            .scan(nonEmptyListOf(pdfVedlegg))
+            .getOrFail()
+
+        resultat shouldBe listOf(AvSjekkResultat(filnavn = "0-søknad.pdf", resultat = Status.ERROR))
+    }
+
+    @Test
+    fun `feilstatus fra clamav gir Left`() = runTest {
+        // Slik svarer v2 når én eller flere filer ikke ble skannet.
+        val transport = FakeHttpTransport()
+        transport.leggIKøStatus(503, body = """[{"filename":"0-søknad.pdf","result":"ERROR","virus":"","error":"timeout"}]""")
 
         val feil = ClamAvClient(avEndpoint = "http://clamav/scan", clock = fixedClock, transport = transport)
             .scan(nonEmptyListOf(pdfVedlegg))
