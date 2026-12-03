@@ -10,7 +10,6 @@ val jacksonVersion = "3.2.4"
 val jacksonAnnotationsVersion = "2.22"
 val kotlinxCoroutinesVersion = "1.11.0"
 val micrometerVersion = "1.17.1"
-val apacheCommonsTextVersion = "1.15.0"
 val pdfboxVersion = "3.0.8"
 val felleslibVersion = "0.0.20261102103142"
 val flywayVersjon = "13.4.0"
@@ -74,7 +73,6 @@ dependencies {
     implementation("ch.qos.logback:logback-classic:1.6.3")
     implementation("net.logstash.logback:logstash-logback-encoder:9.0")
     implementation("io.github.oshai:kotlin-logging-jvm:8.0.4")
-    implementation("org.jetbrains:annotations:26.1.0")
     implementation("no.nav.tiltakspenger.libs:soknad-dtos:$felleslibVersion")
     // Fortsatt i bruk for TiltakTypeDTO, som er arenakoden `/tiltak` svarer med og søknaden bærer videre.
     implementation("no.nav.tiltakspenger.libs:tiltak-dtos:$felleslibVersion")
@@ -89,9 +87,7 @@ dependencies {
     implementation("no.nav.tiltakspenger.libs:json:$felleslibVersion")
     implementation("no.nav.tiltakspenger.libs:logging:$felleslibVersion")
     implementation("no.nav.tiltakspenger.libs:kafka:$felleslibVersion")
-    implementation("no.nav.tiltakspenger.libs:periodisering:$felleslibVersion")
     implementation("no.nav.tiltakspenger.libs:texas:$felleslibVersion")
-    implementation("org.apache.commons:commons-text:$apacheCommonsTextVersion")
 
     // Ktor. Kun server-siden: utgående HTTP går via libs httpklient.
     implementation("io.ktor:ktor-http:$ktorVersion")
@@ -145,8 +141,6 @@ dependencies {
     // Brukes til å lage test-token (PlainJWT).
     testImplementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
-    testImplementation("io.kotest:kotest-assertions-json:$kotestVersion")
-    testImplementation("io.kotest:kotest-extensions:$kotestVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test-jvm:$kotlinxCoroutinesVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1")
     testImplementation("org.testcontainers:testcontainers:$testContainersVersion")
