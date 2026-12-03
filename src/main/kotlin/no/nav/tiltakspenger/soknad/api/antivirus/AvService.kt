@@ -14,7 +14,7 @@ import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
 
 /**
  * Utfallet når en virussjekk ikke er «ren».
- * [SkadevareFunnet] skyldes det brukeren lastet opp og gir `400` fra ruta; de øvrige er våre og gir `500` — samme oppdeling som før migreringen.
+ * [SkadevareFunnet] skyldes det brukeren lastet opp og gir `400` fra ruta; de øvrige er våre og gir `500`.
  */
 sealed interface VirussjekkFeil {
     data object SkadevareFunnet : VirussjekkFeil
