@@ -32,6 +32,7 @@ class IdenthendelseConsumer(
             groupId = groupId,
         ),
         consume = ::consume,
+        kanLoggeKey = true,
         clock = clock,
         meterRegistry = meterRegistry,
     )

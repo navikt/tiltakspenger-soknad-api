@@ -3,6 +3,7 @@ package no.nav.tiltakspenger.soknad.api
 import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.tiltakspenger.libs.texas.client.TexasClient
+import no.nav.tiltakspenger.libs.texas.client.TexasClientFake
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.pdl.PdlIdentklient
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.tiltakshistorikk.TiltakshistorikkKlient
 import no.nav.tiltakspenger.soknad.api.antivirus.AvKlient
@@ -17,11 +18,11 @@ import no.nav.tiltakspenger.soknad.api.testutils.PdfGeneratorFake
 import no.nav.tiltakspenger.soknad.api.testutils.PersonKlientFake
 import no.nav.tiltakspenger.soknad.api.testutils.SaksbehandlingKlientFake
 import no.nav.tiltakspenger.soknad.api.testutils.StåendeJsonTransport
-import no.nav.tiltakspenger.soknad.api.testutils.TexasClientFakeLokal
 import no.nav.tiltakspenger.soknad.api.testutils.kometDeltakelse
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import no.nav.tiltakspenger.soknad.api.testutils.pdlIdenterRespons
 import no.nav.tiltakspenger.soknad.api.testutils.tiltakshistorikkRespons
+import no.nav.tiltakspenger.soknad.api.util.getGyldigTexasIntrospectionResponse
 import java.time.Clock
 import java.time.LocalDate
 
@@ -53,7 +54,10 @@ class LokalApplicationContext(
         nyttTestFødselsnummer() to LocalDate.now(clock).minusYears(12),
     )
 
-    override val texasClient: TexasClient = TexasClientFakeLokal(clock, fnr)
+    override val texasClient: TexasClient = TexasClientFake(
+        clock = clock,
+        ukjentToken = { _, _ -> getGyldigTexasIntrospectionResponse(fnr = fnr, acr = "idporten-loa-high") },
+    )
 
     override val personKlient: PersonKlient = PersonKlientFake(clock = clock, standardBarn = barn)
 

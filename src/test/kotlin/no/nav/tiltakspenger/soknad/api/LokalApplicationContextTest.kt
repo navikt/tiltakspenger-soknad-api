@@ -41,7 +41,7 @@ class LokalApplicationContextTest {
         val context = lokalKontekst()
 
         medApplikasjon(context) {
-            // TexasClientFakeLokal godtar hvilket som helst token, slik at authserveren ikke trengs.
+            // TexasClientFake i lokal kontekst godtar hvilket som helst token, slik at authserveren ikke trengs.
             val token = "et-hvilket-som-helst-token"
 
             val personalia = jsonKlient().get(PERSONALIA_PATH) { header("Authorization", "Bearer $token") }

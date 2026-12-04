@@ -11,7 +11,7 @@ val jacksonAnnotationsVersion = "2.22"
 val kotlinxCoroutinesVersion = "1.11.0"
 val micrometerVersion = "1.17.1"
 val pdfboxVersion = "3.0.8"
-val felleslibVersion = "0.0.20261102103142"
+val felleslibVersion = "0.0.20261203164834"
 val flywayVersjon = "13.4.0"
 val testContainersVersion = "2.0.5"
 
@@ -152,6 +152,7 @@ dependencies {
     testImplementation("no.nav.tiltakspenger.libs:persistering-test-common:$felleslibVersion")
     // FakeHttpTransport: ekte HttpKlient med byttet transport, så hele pipelinen kjører i test.
     testImplementation(testFixtures("no.nav.tiltakspenger.libs:httpklient-infrastruktur:$felleslibVersion"))
+    testImplementation(testFixtures("no.nav.tiltakspenger.libs:texas:$felleslibVersion"))
 }
 
 application {
