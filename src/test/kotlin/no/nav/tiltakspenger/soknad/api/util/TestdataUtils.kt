@@ -8,7 +8,6 @@ import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.texas.client.TexasIntrospectionResponse
 import no.nav.tiltakspenger.soknad.api.pdl.Navn
-import no.nav.tiltakspenger.soknad.api.soknad.Applikasjonseier
 import no.nav.tiltakspenger.soknad.api.soknad.MottattSøknad
 import no.nav.tiltakspenger.soknad.api.soknad.SpørsmålsbesvarelserDTO
 import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
@@ -31,7 +30,6 @@ fun genererMottattSøknadForTest(
     ),
     versjon: String = "1",
     acr: String = "acr",
-    eier: Applikasjonseier,
     saksnummer: String? = null,
 ) = MottattSøknad(
     id = id,
@@ -47,7 +45,6 @@ fun genererMottattSøknadForTest(
     journalført = null,
     journalpostId = null,
     opprettet = opprettet,
-    eier = eier,
     saksnummer = saksnummer,
 )
 

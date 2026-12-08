@@ -44,7 +44,7 @@ class JournalforingService(
         acr: String,
         innsendingTidspunkt: LocalDateTime,
         søknadId: SøknadId,
-        saksnummer: String?,
+        saksnummer: String,
         callId: String,
     ): Either<KunneIkkeOpprettDokumenter, Pair<JournalpostId, Søknad>> = either {
         val kontekst = "søknadId $søknadId, callId $callId"

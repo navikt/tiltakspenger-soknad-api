@@ -26,6 +26,5 @@ data class MottattSøknad(
     val journalført: LocalDateTime?,
     val journalpostId: JournalpostId?,
     val opprettet: LocalDateTime,
-    val eier: Applikasjonseier,
     val saksnummer: String?,
 )

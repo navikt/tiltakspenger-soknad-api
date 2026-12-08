@@ -26,7 +26,6 @@ data class NySøknadCommand(
             journalført = null,
             journalpostId = null,
             opprettet = innsendingTidspunkt,
-            eier = Applikasjonseier.Tiltakspenger,
             saksnummer = null,
         )
     }

@@ -4,7 +4,6 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import no.nav.tiltakspenger.libs.json.objectMapper
-import no.nav.tiltakspenger.soknad.api.soknad.Applikasjonseier
 import no.nav.tiltakspenger.soknad.api.soknad.ManueltRegistrertBarn
 import no.nav.tiltakspenger.soknad.api.soknad.Oppholdssted
 import no.nav.tiltakspenger.soknad.api.soknad.Periode
@@ -58,7 +57,7 @@ class SøknadRoutesTest {
 
             postSøknad(token).status shouldBe HttpStatusCode.Created
 
-            val lagret = tac.søknadRepo.hentBrukersSøknader(testFødselsnummer, Applikasjonseier.Tiltakspenger).single()
+            val lagret = tac.søknadRepo.alle.single { it.fnr == testFødselsnummer }
             lagret.fnr shouldBe testFødselsnummer
             lagret.acr shouldBe "idporten-loa-high"
             lagret.vedlegg shouldBe emptyList()

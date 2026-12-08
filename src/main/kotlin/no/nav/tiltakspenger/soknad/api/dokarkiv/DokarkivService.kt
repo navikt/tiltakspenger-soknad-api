@@ -14,7 +14,7 @@ class DokarkivService(
         fnr: String,
         vedlegg: List<Vedlegg>,
         callId: String,
-        saksnummer: String?,
+        saksnummer: String,
         pdfgenrs: Boolean = false,
     ): Either<KunneIkkeJournalføre, JournalpostId> {
         val journalpost = JournalpostRequest.from(

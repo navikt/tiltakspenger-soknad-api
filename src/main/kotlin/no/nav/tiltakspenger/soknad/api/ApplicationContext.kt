@@ -30,7 +30,9 @@ import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.SaksbehandlingKlient
 import no.nav.tiltakspenger.soknad.api.soknad.BehandlingsutfallService
 import no.nav.tiltakspenger.soknad.api.soknad.NySøknadService
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadJobbService
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.JournalførSøknadJobb
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.KnyttSøknadTilSakJobb
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SendSøknadTilSaksbehandlingJobb
 import no.nav.tiltakspenger.soknad.api.soknad.jobb.journalforing.JournalforingService
 import no.nav.tiltakspenger.soknad.api.tiltak.TiltakService
 import java.time.Clock
@@ -174,11 +176,24 @@ open class ApplicationContext(
         )
     }
 
-    open val søknadJobbService: SøknadJobbService by lazy {
-        SøknadJobbService(
+    open val knyttSøknadTilSakJobb: KnyttSøknadTilSakJobb by lazy {
+        KnyttSøknadTilSakJobb(
+            søknadRepo = søknadRepo,
+            saksbehandlingKlient = saksbehandlingKlient,
+            sikkerlogg = sikkerlogg,
+        )
+    }
+    open val journalførSøknadJobb: JournalførSøknadJobb by lazy {
+        JournalførSøknadJobb(
             søknadRepo = søknadRepo,
             pdlService = pdlService,
             journalforingService = journalforingService,
+            clock = clock,
+        )
+    }
+    open val sendSøknadTilSaksbehandlingJobb: SendSøknadTilSaksbehandlingJobb by lazy {
+        SendSøknadTilSaksbehandlingJobb(
+            søknadRepo = søknadRepo,
             saksbehandlingKlient = saksbehandlingKlient,
             clock = clock,
             sikkerlogg = sikkerlogg,

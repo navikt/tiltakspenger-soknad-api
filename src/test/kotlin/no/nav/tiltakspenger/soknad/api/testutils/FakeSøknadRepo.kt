@@ -3,15 +3,20 @@ package no.nav.tiltakspenger.soknad.api.testutils
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import no.nav.tiltakspenger.libs.common.JournalpostId
 import no.nav.tiltakspenger.libs.common.SøknadId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
-import no.nav.tiltakspenger.soknad.api.soknad.Applikasjonseier
+import no.nav.tiltakspenger.soknad.api.domain.Søknad
 import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsutfall
 import no.nav.tiltakspenger.soknad.api.soknad.MottattSøknad
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadFinnesIkke
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
 import no.nav.tiltakspenger.soknad.api.soknad.TidligereSøknad
 import no.nav.tiltakspenger.soknad.api.soknad.duplikatAv
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilJournalføring
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilSaksbehandling
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadUtenSaksnummer
+import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -22,8 +27,13 @@ class FakeSøknadRepo : SøknadRepo {
     private val søknader = ConcurrentHashMap<SøknadId, MottattSøknad>()
     private val behandlingsutfall = ConcurrentHashMap<SøknadId, Behandlingsutfall>()
 
+    private val arenasøknader = ConcurrentHashMap.newKeySet<SøknadId>()
+
     /** Settes av tester som skal øve feilstien når lagring feiler. */
     var kastVedLagring: Throwable? = null
+
+    /** Settes av tester som skal øve feilstien når en av jobbenes oppdateringer feiler. */
+    var kastVedOppdatering: Throwable? = null
 
     val alle: List<MottattSøknad> get() = søknader.values.toList()
 
@@ -38,8 +48,8 @@ class FakeSøknadRepo : SøknadRepo {
         return lagre(mottattSøknad).right()
     }
 
-    override fun hentTidligereSøknader(fnr: String): List<TidligereSøknad> =
-        alle.filter { it.fnr == fnr }.map {
+    override fun hentTidligereSøknader(fnr: String, limit: Int): List<TidligereSøknad> =
+        alle.filter { it.fnr == fnr }.sortedByDescending { it.opprettet }.take(limit).map {
             TidligereSøknad(id = it.id, mottatt = it.opprettet, svar = it.søknadSpm, behandlingsutfall = behandlingsutfall[it.id])
         }
 
@@ -54,23 +64,80 @@ class FakeSøknadRepo : SøknadRepo {
         return Unit.right()
     }
 
-    override fun oppdater(mottattSøknad: MottattSøknad) {
-        søknader[mottattSøknad.id] = mottattSøknad
+    /** Søknaden slik den ligger i faken, for tester som vil se hva jobbene skrev. */
+    fun hentSøknad(søknadId: SøknadId): MottattSøknad? = søknader[søknadId]
+
+    /** Lagrer søknaden som en gammel arena-søknad, en dataform som bare finnes i historiske rader. */
+    fun lagreSomArenasøknad(mottattSøknad: MottattSøknad) {
+        lagre(mottattSøknad)
+        arenasøknader.add(mottattSøknad.id)
     }
 
-    override fun hentSøknaderUtenSaksnummer(): List<MottattSøknad> =
-        alle.filter { it.saksnummer == null && it.eier == Applikasjonseier.Tiltakspenger }
+    private fun MottattSøknad.erArenasøknad(): Boolean = id in arenasøknader
 
-    override fun hentSøknaderKlareForJournalføring(): List<MottattSøknad> =
-        alle.filter { it.journalført == null && (it.saksnummer != null || it.eier == Applikasjonseier.Arena) }
+    private fun MottattSøknad.manglerSaksnummer(): Boolean = saksnummer == null && !erArenasøknad()
 
-    override fun hentSøknaderSomSkalSendesTilSaksbehandlingApi(): List<MottattSøknad> =
-        alle.filter { it.journalført != null && it.sendtTilVedtak == null && it.eier == Applikasjonseier.Tiltakspenger }
+    private fun MottattSøknad.skalJournalføres(): Boolean = journalført == null && saksnummer != null
 
-    override fun hentBrukersSøknader(fnr: String, eier: Applikasjonseier): List<MottattSøknad> =
-        alle.filter { it.fnr == fnr && it.eier == eier }
+    private fun MottattSøknad.skalTilSaksbehandling(): Boolean = journalført != null && sendtTilVedtak == null && !erArenasøknad()
 
-    override fun hentSøknad(søknadId: SøknadId): MottattSøknad? = søknader[søknadId]
+    private fun List<MottattSøknad>.køen(limit: Int): List<SøknadId> = sortedBy { it.opprettet }.take(limit).map { it.id }
+
+    /** Oppdaterer søknaden hvis den finnes og [skalOppdateres] holder, slik where-klausulen gjør i Postgres. */
+    @Synchronized
+    private fun oppdater(søknadId: SøknadId, skalOppdateres: (MottattSøknad) -> Boolean, endring: (MottattSøknad) -> MottattSøknad) {
+        kastVedOppdatering?.let { throw it }
+        søknader.computeIfPresent(søknadId) { _, søknad -> if (skalOppdateres(søknad)) endring(søknad) else søknad }
+    }
+
+    override fun hentIderUtenSaksnummer(limit: Int): List<SøknadId> = alle.filter { it.manglerSaksnummer() }.køen(limit)
+
+    override fun hentUtenSaksnummer(søknadId: SøknadId): SøknadUtenSaksnummer? =
+        søknader[søknadId]?.takeIf { it.manglerSaksnummer() }?.let { SøknadUtenSaksnummer(id = it.id, fnr = Fnr.fromString(it.fnr)) }
+
+    override fun lagreSaksnummer(søknadId: SøknadId, saksnummer: String) =
+        oppdater(søknadId, { it.saksnummer == null }) { it.copy(saksnummer = saksnummer) }
+
+    override fun hentIderTilJournalføring(limit: Int): List<SøknadId> = alle.filter { it.skalJournalføres() }.køen(limit)
+
+    override fun hentTilJournalføring(søknadId: SøknadId): SøknadTilJournalføring? =
+        søknader[søknadId]?.takeIf { it.skalJournalføres() }?.let {
+            SøknadTilJournalføring(
+                id = it.id,
+                fnr = Fnr.fromString(it.fnr),
+                acr = it.acr,
+                opprettet = it.opprettet,
+                spørsmålsbesvarelser = it.søknadSpm,
+                vedlegg = it.vedlegg,
+                saksnummer = checkNotNull(it.saksnummer),
+            )
+        }
+
+    override fun markerJournalført(
+        søknadId: SøknadId,
+        journalpostId: JournalpostId,
+        journalført: LocalDateTime,
+        fornavn: String,
+        etternavn: String,
+        søknad: Søknad,
+    ) = oppdater(søknadId, { it.journalført == null && it.saksnummer != null }) {
+        it.copy(journalpostId = journalpostId, journalført = journalført, fornavn = fornavn, etternavn = etternavn, søknad = søknad)
+    }
+
+    override fun hentIderTilSaksbehandling(limit: Int): List<SøknadId> = alle.filter { it.skalTilSaksbehandling() }.køen(limit)
+
+    override fun hentTilSaksbehandling(søknadId: SøknadId): SøknadTilSaksbehandling? =
+        søknader[søknadId]?.takeIf { it.skalTilSaksbehandling() }?.let {
+            SøknadTilSaksbehandling(
+                id = it.id,
+                søknad = checkNotNull(it.søknad),
+                journalpostId = checkNotNull(it.journalpostId),
+                saksnummer = checkNotNull(it.saksnummer),
+            )
+        }
+
+    override fun markerSendtTilSaksbehandling(søknadId: SøknadId, sendt: LocalDateTime) =
+        oppdater(søknadId, { it.sendtTilVedtak == null }) { it.copy(sendtTilVedtak = sendt) }
 
     override fun oppdaterFnr(gammeltFnr: Fnr, nyttFnr: Fnr) {
         alle.filter { it.fnr == gammeltFnr.verdi }.forEach { søknad ->

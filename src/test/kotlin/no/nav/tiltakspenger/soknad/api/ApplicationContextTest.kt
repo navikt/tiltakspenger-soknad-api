@@ -51,7 +51,9 @@ class ApplicationContextTest {
             context.identhendelseService
             // Konstruerer en ekte KafkaConsumer mot lokal KafkaConfig; den kobler ikke til før run() kalles.
             context.identhendelseConsumer
-            context.søknadJobbService
+            context.knyttSøknadTilSakJobb
+            context.journalførSøknadJobb
+            context.sendSøknadTilSaksbehandlingJobb
         }
     }
 
@@ -65,13 +67,15 @@ class ApplicationContextTest {
         context.pdlIdentklient shouldBeSameInstanceAs context.pdlIdentklient
         context.tiltakshistorikkKlient shouldBeSameInstanceAs context.tiltakshistorikkKlient
         context.pdlService shouldBeSameInstanceAs context.pdlService
-        context.søknadJobbService shouldBeSameInstanceAs context.søknadJobbService
+        context.knyttSøknadTilSakJobb shouldBeSameInstanceAs context.knyttSøknadTilSakJobb
+        context.journalførSøknadJobb shouldBeSameInstanceAs context.journalførSøknadJobb
+        context.sendSøknadTilSaksbehandlingJobb shouldBeSameInstanceAs context.sendSøknadTilSaksbehandlingJobb
         context.metricsCollector shouldBeSameInstanceAs context.metricsCollector
     }
 
     /**
      * Regresjonsvern: scopene våre kommer fra nais-manifestet som `cluster:namespace:app`, og Azure AD svarer `invalid_scope` (AADSTS1002012) på alt annet enn `api://…/.default`.
-     * Da omskrivingen ble skrudd av her, falt PDL-oppslag, journalføring og saksnummer-jobben i produksjon uten at noen test merket det.
+     * Da omskrivingen ble skrudd av her, falt PDL-oppslag, journalføring og jobben som knytter søknader til sak i produksjon uten at noen test merket det.
      */
     @Test
     fun `systemtokens ber Azure AD om target på api-formatet`() = runTest {

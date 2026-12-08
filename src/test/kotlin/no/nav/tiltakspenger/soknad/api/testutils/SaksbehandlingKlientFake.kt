@@ -28,7 +28,7 @@ class SaksbehandlingKlientFake : SaksbehandlingKlient {
         return Unit.right()
     }
 
-    override suspend fun hentEllerOpprettSaksnummer(
+    override suspend fun hentEllerOpprettSak(
         fnr: Fnr,
         correlationId: CorrelationId,
     ): Either<HttpKlientError, String> =

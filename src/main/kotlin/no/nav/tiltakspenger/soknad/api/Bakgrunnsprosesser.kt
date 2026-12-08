@@ -1,6 +1,5 @@
 package no.nav.tiltakspenger.soknad.api
 
-import no.nav.tiltakspenger.libs.jobber.TaskResultat
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Bakgrunnsprosessoppsett
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Jobboppsett
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.KafkaConsumerOppsett
@@ -28,28 +27,19 @@ fun bakgrunnsprosessoppsett(
 
 fun jobber(applicationContext: ApplicationContext): List<Task> = listOf(
     Task(
-        navn = "soknad-jobb-hent-saksnummer",
+        navn = "soknad-jobb-knytt-soknad-til-sak",
         intervall = Miljøverdi.lik(60.seconds),
-        utfør = { correlationId ->
-            applicationContext.søknadJobbService.hentEllerOpprettSaksnummer(correlationId)
-            TaskResultat.Ferdig
-        },
+        utfør = { correlationId -> applicationContext.knyttSøknadTilSakJobb.kjør(correlationId) },
     ),
     Task(
         navn = "soknad-jobb-journalfør",
         intervall = Miljøverdi.lik(60.seconds),
-        utfør = { correlationId ->
-            applicationContext.søknadJobbService.journalførLagredeSøknader(correlationId)
-            TaskResultat.Ferdig
-        },
+        utfør = { correlationId -> applicationContext.journalførSøknadJobb.kjør(correlationId) },
     ),
     Task(
         navn = "soknad-jobb-send-til-saksbehandling",
         intervall = Miljøverdi.lik(60.seconds),
-        utfør = { correlationId ->
-            applicationContext.søknadJobbService.sendJournalførteSøknaderTilSaksbehandlingApi(correlationId)
-            TaskResultat.Ferdig
-        },
+        utfør = { correlationId -> applicationContext.sendSøknadTilSaksbehandlingJobb.kjør(correlationId) },
     ),
 )
 

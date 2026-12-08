@@ -2,6 +2,7 @@ package no.nav.tiltakspenger.soknad.api.repository
 
 import arrow.core.left
 import arrow.core.right
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotliquery.queryOf
 import kotliquery.sessionOf
@@ -12,7 +13,6 @@ import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.common.random
 import no.nav.tiltakspenger.soknad.api.db.testDatabaseManager
-import no.nav.tiltakspenger.soknad.api.soknad.Applikasjonseier
 import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsresultat
 import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsutfall
 import no.nav.tiltakspenger.soknad.api.soknad.Oppholdssted
@@ -22,6 +22,8 @@ import no.nav.tiltakspenger.soknad.api.soknad.SpørsmålsbesvarelserDTO
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadFinnesIkke
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadPostgresRepo
 import no.nav.tiltakspenger.soknad.api.soknad.TidligereSøknad
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilSaksbehandling
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadUtenSaksnummer
 import no.nav.tiltakspenger.soknad.api.soknad.validering.barnetillegg
 import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
@@ -53,23 +55,21 @@ class SøknadPostgresRepoTest {
     @Nested
     inner class KanLagreSøknad {
         @Test
-        fun `lagrer en helt vanlig søknad`() = withCleanDb { søknadRepo ->
+        fun `lagrer en helt vanlig søknad`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
             val nå = nå(fixedClock)
             val mottattSøknad = genererMottattSøknadForTest(
                 opprettet = nå,
-                eier = Applikasjonseier.Tiltakspenger,
             )
             søknadRepo.lagre(mottattSøknad)
-            val actual = søknadRepo.hentSøknad(mottattSøknad.id)
+            val actual = dataSource.hentSøknad(mottattSøknad.id)
             actual shouldBe mottattSøknad
         }
 
         @Test
-        fun `kan lagre og hente en søknad som ikke har fnr i barnetillegg`() = withCleanDb { søknadRepo ->
+        fun `kan lagre og hente en søknad som ikke har fnr i barnetillegg`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
             val nå = nå(fixedClock)
             val mottattSøknad = genererMottattSøknadForTest(
                 opprettet = nå,
-                eier = Applikasjonseier.Tiltakspenger,
                 søknadSpm = spørsmålsbesvarelser(
                     barnetillegg = barnetillegg(
                         registrerteBarnSøktBarnetilleggFor = listOf(
@@ -87,16 +87,15 @@ class SøknadPostgresRepoTest {
                 ),
             )
             søknadRepo.lagre(mottattSøknad)
-            val actual = søknadRepo.hentSøknad(mottattSøknad.id)
+            val actual = dataSource.hentSøknad(mottattSøknad.id)
             actual shouldBe mottattSøknad
         }
 
         @Test
-        fun `kan lagre og hente en søknad som har fnr i barnetillegg`() = withCleanDb { søknadRepo ->
+        fun `kan lagre og hente en søknad som har fnr i barnetillegg`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
             val nå = nå(fixedClock)
             val mottattSøknad = genererMottattSøknadForTest(
                 opprettet = nå,
-                eier = Applikasjonseier.Tiltakspenger,
                 søknadSpm = spørsmålsbesvarelser(
                     barnetillegg = barnetillegg(
                         registrerteBarnSøktBarnetilleggFor = listOf(
@@ -114,16 +113,15 @@ class SøknadPostgresRepoTest {
                 ),
             )
             søknadRepo.lagre(mottattSøknad)
-            val actual = søknadRepo.hentSøknad(mottattSøknad.id)
+            val actual = dataSource.hentSøknad(mottattSøknad.id)
             actual shouldBe mottattSøknad
         }
 
         @Test
-        fun `kan lagre og hente svaret på om søkeren søker barnetillegg`() = withCleanDb { søknadRepo ->
+        fun `kan lagre og hente svaret på om søkeren søker barnetillegg`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
             listOf(true, false).forEach { søkerOmBarnetillegg ->
                 val mottattSøknad = genererMottattSøknadForTest(
                     opprettet = nå(fixedClock),
-                    eier = Applikasjonseier.Tiltakspenger,
                     søknadSpm = spørsmålsbesvarelser(
                         barnetillegg = barnetillegg(
                             søkerOmBarnetillegg = søkerOmBarnetillegg,
@@ -146,7 +144,7 @@ class SøknadPostgresRepoTest {
                     ),
                 )
                 søknadRepo.lagre(mottattSøknad)
-                val actual = søknadRepo.hentSøknad(mottattSøknad.id)
+                val actual = dataSource.hentSøknad(mottattSøknad.id)
                 actual shouldBe mottattSøknad
                 actual!!.søknadSpm.barnetillegg.søkerOmBarnetillegg shouldBe søkerOmBarnetillegg
             }
@@ -154,98 +152,94 @@ class SøknadPostgresRepoTest {
     }
 
     @Test
-    fun `lagrer mottat søknad, journalfører, og sender til sbh-api`() = withCleanDb { søknadRepo ->
+    fun `lagrer mottatt søknad, journalfører og sender til saksbehandling-api`() = withCleanDb { søknadRepo ->
         val nå = nå(fixedClock)
         val søknad = søknad()
-        val mottattSøknad = genererMottattSøknadForTest(
-            opprettet = nå,
-            eier = Applikasjonseier.Tiltakspenger,
-        )
+        val mottattSøknad = genererMottattSøknadForTest(opprettet = nå, saksnummer = null)
         søknadRepo.lagre(mottattSøknad)
 
-        søknadRepo.hentSøknaderKlareForJournalføring().size shouldBe 0
+        // Søknaden havner hos saksnummerjobben fordi eier får standardverdien fra databasen.
+        søknadRepo.hentUtenSaksnummer(mottattSøknad.id) shouldBe SøknadUtenSaksnummer(id = mottattSøknad.id, fnr = Fnr.fromString(mottattSøknad.fnr))
+        søknadRepo.hentTilJournalføring(mottattSøknad.id) shouldBe null
 
-        val soknaderUtenSaksnummer = søknadRepo.hentSøknaderUtenSaksnummer()
-        soknaderUtenSaksnummer.size shouldBe 1
+        søknadRepo.lagreSaksnummer(mottattSøknad.id, "12345")
 
-        // Oppdaterer med saksnummer
-        val soknadMedSaksnummer = soknaderUtenSaksnummer.first().copy(
+        søknadRepo.hentUtenSaksnummer(mottattSøknad.id) shouldBe null
+        søknadRepo.hentTilJournalføring(mottattSøknad.id)?.saksnummer shouldBe "12345"
+
+        søknadRepo.markerJournalført(
+            søknadId = mottattSøknad.id,
+            journalpostId = JournalpostId("123"),
+            journalført = nå,
+            fornavn = "fornavn",
+            etternavn = "etternavn",
+            søknad = søknad,
+        )
+
+        søknadRepo.hentTilJournalføring(mottattSøknad.id) shouldBe null
+        søknadRepo.hentTilSaksbehandling(mottattSøknad.id) shouldBe SøknadTilSaksbehandling(
+            id = mottattSøknad.id,
+            søknad = søknad,
+            journalpostId = JournalpostId("123"),
             saksnummer = "12345",
         )
-        søknadRepo.oppdater(soknadMedSaksnummer)
 
-        søknadRepo.hentSøknaderUtenSaksnummer().size shouldBe 0
+        søknadRepo.markerSendtTilSaksbehandling(mottattSøknad.id, nå)
 
-        val søknaderSomIkkeErJounalført = søknadRepo.hentSøknaderKlareForJournalføring()
-        søknaderSomIkkeErJounalført.size shouldBe 1
-
-        // Journalfører søknaden
-        val journalførtSøknad = søknaderSomIkkeErJounalført.first().copy(
-            søknad = søknad,
-            fornavn = "fornavn",
-            etternavn = "etternavn",
-            journalført = nå,
-            journalpostId = JournalpostId("123"),
-        )
-        søknadRepo.oppdater(journalførtSøknad)
-        søknadRepo.hentSøknaderKlareForJournalføring().size shouldBe 0
-
-        // sender søknaden til saksbehandling-api
-        val søknaderSomIkkeErSendtTilSaksbehandlingApi = søknadRepo.hentSøknaderSomSkalSendesTilSaksbehandlingApi()
-        søknaderSomIkkeErSendtTilSaksbehandlingApi.size shouldBe 1
-        val søknadSendtTilSaksbehandlingApi = søknaderSomIkkeErSendtTilSaksbehandlingApi.first().copy(
-            sendtTilVedtak = nå,
-        )
-        søknadRepo.oppdater(søknadSendtTilSaksbehandlingApi)
-        søknadRepo.hentSøknaderSomSkalSendesTilSaksbehandlingApi().size shouldBe 0
+        søknadRepo.hentTilSaksbehandling(mottattSøknad.id) shouldBe null
     }
 
     @Test
-    fun `søknad til arena`() = withCleanDb { søknadRepo ->
+    fun `arena-søknad uten saksnummer hentes ikke til jobbene og journalføres ikke`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
         val nå = nå(fixedClock)
-        val søknad = søknad()
-        val mottattSøknad = genererMottattSøknadForTest(
-            opprettet = nå,
-            eier = Applikasjonseier.Arena,
-        )
+        val mottattSøknad = genererMottattSøknadForTest(opprettet = nå, saksnummer = null)
         søknadRepo.lagre(mottattSøknad)
+        dataSource.markerSomArenasøknad(mottattSøknad.id)
 
-        søknadRepo.hentSøknaderUtenSaksnummer().size shouldBe 0
+        søknadRepo.hentUtenSaksnummer(mottattSøknad.id) shouldBe null
+        søknadRepo.hentTilJournalføring(mottattSøknad.id) shouldBe null
 
-        val søknaderSomIkkeErJounalført = søknadRepo.hentSøknaderKlareForJournalføring()
-        søknaderSomIkkeErJounalført.size shouldBe 1
-
-        // Journalfører søknaden
-        val journalførtSøknad = søknaderSomIkkeErJounalført.first().copy(
-            søknad = søknad,
+        søknadRepo.markerJournalført(
+            søknadId = mottattSøknad.id,
+            journalpostId = JournalpostId("123"),
+            journalført = nå,
             fornavn = "fornavn",
             etternavn = "etternavn",
-            journalført = nå,
-            journalpostId = JournalpostId("123"),
+            søknad = søknad(),
         )
-        søknadRepo.oppdater(journalførtSøknad)
-        søknadRepo.hentSøknaderKlareForJournalføring().size shouldBe 0
 
-        // sender søknaden til saksbehandling-api
-        val søknaderSomIkkeErSendtTilSaksbehandlingApi = søknadRepo.hentSøknaderSomSkalSendesTilSaksbehandlingApi()
-        søknaderSomIkkeErSendtTilSaksbehandlingApi.size shouldBe 0
+        dataSource.hentSøknad(mottattSøknad.id)?.journalført shouldBe null
+        søknadRepo.hentTilSaksbehandling(mottattSøknad.id) shouldBe null
     }
 
     @Test
-    fun `hent brukers søknader`() = withCleanDb { søknadRepo ->
+    fun `markerJournalført overskriver ikke en søknad som allerede er journalført`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
         val nå = nå(fixedClock)
-        val fnr = nyttTestFødselsnummer()
-        val mottattSøknad = genererMottattSøknadForTest(
-            opprettet = nå,
-            eier = Applikasjonseier.Tiltakspenger,
-            fnr = fnr,
-        )
+        val mottattSøknad = genererMottattSøknadForTest(opprettet = nå, saksnummer = "12345")
+        søknadRepo.lagre(mottattSøknad)
+        val journalfør = { journalpostId: String ->
+            søknadRepo.markerJournalført(
+                søknadId = mottattSøknad.id,
+                journalpostId = JournalpostId(journalpostId),
+                journalført = nå,
+                fornavn = "fornavn",
+                etternavn = "etternavn",
+                søknad = søknad(),
+            )
+        }
+
+        journalfør("123")
+        journalfør("456")
+
+        dataSource.hentSøknad(mottattSøknad.id)?.journalpostId shouldBe JournalpostId("123")
+    }
+
+    @Test
+    fun `tomt saksnummer gjør at søknaden ikke kan hentes til journalføring`() = withCleanDb { søknadRepo ->
+        val mottattSøknad = genererMottattSøknadForTest(saksnummer = "")
         søknadRepo.lagre(mottattSøknad)
 
-        val brukersSøknader = søknadRepo.hentBrukersSøknader(fnr, Applikasjonseier.Tiltakspenger)
-        brukersSøknader.size shouldBe 1
-        brukersSøknader.first().fnr shouldBe fnr
-        brukersSøknader.first().eier shouldBe Applikasjonseier.Tiltakspenger
+        shouldThrow<IllegalArgumentException> { søknadRepo.hentTilJournalføring(mottattSøknad.id) }
     }
 
     @Test
@@ -253,7 +247,6 @@ class SøknadPostgresRepoTest {
         val journalpostId = JournalpostId("123")
         val mottattSøknad = genererMottattSøknadForTest(
             opprettet = nå(fixedClock),
-            eier = Applikasjonseier.Tiltakspenger,
         ).copy(
             søknad = søknad(),
             fornavn = "fornavn",
@@ -279,19 +272,19 @@ class SøknadPostgresRepoTest {
     }
 
     @Test
-    fun `oppdaterFnr bytter fødselsnummer på brukerens søknader og lar andre være i fred`() = withCleanDb { søknadRepo ->
+    fun `oppdaterFnr bytter fødselsnummer på brukerens søknader og lar andre være i fred`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
         val gammeltFnr = Fnr.random()
         val nyttFnr = Fnr.random()
         val urelatertFnr = Fnr.random()
-        val søknad = genererMottattSøknadForTest(fnr = gammeltFnr.verdi, eier = Applikasjonseier.Tiltakspenger)
-        val annenBrukersSøknad = genererMottattSøknadForTest(fnr = urelatertFnr.verdi, eier = Applikasjonseier.Tiltakspenger)
+        val søknad = genererMottattSøknadForTest(fnr = gammeltFnr.verdi)
+        val annenBrukersSøknad = genererMottattSøknadForTest(fnr = urelatertFnr.verdi)
         søknadRepo.lagre(søknad)
         søknadRepo.lagre(annenBrukersSøknad)
 
         søknadRepo.oppdaterFnr(gammeltFnr = gammeltFnr, nyttFnr = nyttFnr)
 
-        søknadRepo.hentSøknad(søknad.id)?.fnr shouldBe nyttFnr.verdi
-        søknadRepo.hentSøknad(annenBrukersSøknad.id)?.fnr shouldBe urelatertFnr.verdi
+        dataSource.hentSøknad(søknad.id)?.fnr shouldBe nyttFnr.verdi
+        dataSource.hentSøknad(annenBrukersSøknad.id)?.fnr shouldBe urelatertFnr.verdi
     }
 
     @Nested
@@ -299,22 +292,34 @@ class SøknadPostgresRepoTest {
         private val januar = Periode(fra = LocalDate.of(2025, 1, 1), til = LocalDate.of(2025, 1, 31))
         private val svar = spørsmålsbesvarelser(tiltak = tiltak(aktivitetId = "aktivitet", periode = januar))
 
-        private fun søknad(fnr: String, svar: SpørsmålsbesvarelserDTO = this.svar, eier: Applikasjonseier = Applikasjonseier.Tiltakspenger) =
-            genererMottattSøknadForTest(fnr = fnr, eier = eier, søknadSpm = svar)
+        private fun søknad(fnr: String, svar: SpørsmålsbesvarelserDTO = this.svar) =
+            genererMottattSøknadForTest(fnr = fnr, søknadSpm = svar)
 
         @Test
-        fun `henter tidligere søknader med svar for brukeren uansett eier`() = withCleanDb { søknadRepo ->
+        fun `henter tidligere søknader med svar for brukeren uansett eier`() = withCleanDbAndDataSource { søknadRepo, dataSource ->
             val fnr = nyttTestFødselsnummer()
             val tiltakspengesøknad = søknad(fnr = fnr)
-            val arenasøknad = søknad(fnr = fnr, svar = svar.copy(tiltak = tiltak(aktivitetId = "arena", periode = januar)), eier = Applikasjonseier.Arena)
+            val arenasøknad = søknad(fnr = fnr, svar = svar.copy(tiltak = tiltak(aktivitetId = "arena", periode = januar)))
             søknadRepo.lagre(tiltakspengesøknad)
             søknadRepo.lagre(arenasøknad)
+            dataSource.markerSomArenasøknad(arenasøknad.id)
             søknadRepo.lagre(søknad(fnr = nyttTestFødselsnummer()))
 
             søknadRepo.hentTidligereSøknader(fnr).sortedBy { it.aktivitetId } shouldBe listOf(
                 TidligereSøknad(id = tiltakspengesøknad.id, mottatt = tiltakspengesøknad.opprettet, svar = tiltakspengesøknad.søknadSpm, behandlingsutfall = null),
                 TidligereSøknad(id = arenasøknad.id, mottatt = arenasøknad.opprettet, svar = arenasøknad.søknadSpm, behandlingsutfall = null),
             )
+        }
+
+        @Test
+        fun `henter bare de nyeste tidligere søknadene`() = withCleanDb { søknadRepo ->
+            val fnr = nyttTestFødselsnummer()
+            val eldst = genererMottattSøknadForTest(fnr = fnr, opprettet = LocalDateTime.of(2025, 1, 1, 12, 0))
+            val nyest = genererMottattSøknadForTest(fnr = fnr, opprettet = LocalDateTime.of(2025, 1, 2, 12, 0))
+            søknadRepo.lagre(nyest)
+            søknadRepo.lagre(eldst)
+
+            søknadRepo.hentTidligereSøknader(fnr, limit = 1).map { it.id } shouldBe listOf(nyest.id)
         }
 
         @Test
@@ -326,7 +331,7 @@ class SøknadPostgresRepoTest {
             val resultat = søknadRepo.lagreHvisIkkeDuplikat(søknad(fnr = fnr))
 
             resultat.leftOrNull()?.id shouldBe første.id
-            søknadRepo.hentBrukersSøknader(fnr, Applikasjonseier.Tiltakspenger).map { it.id } shouldBe listOf(første.id)
+            søknadRepo.hentTidligereSøknader(fnr).map { it.id } shouldBe listOf(første.id)
         }
 
         @Test
@@ -379,19 +384,19 @@ class SøknadPostgresRepoTest {
         @Test
         fun `en ferdig behandlet søknad kan sendes inn på nytt med de samme svarene`() = withCleanDb { søknadRepo ->
             val fnr = nyttTestFødselsnummer()
-            val søknad = genererMottattSøknadForTest(fnr = fnr, eier = Applikasjonseier.Tiltakspenger)
+            val søknad = genererMottattSøknadForTest(fnr = fnr)
             søknadRepo.lagre(søknad)
 
             søknadRepo.lagreBehandlingsutfall(søknad.id, innvilgelse) shouldBe Unit.right()
 
             søknadRepo.hentTidligereSøknader(fnr).single().behandlingsutfall shouldBe innvilgelse
-            søknadRepo.lagreHvisIkkeDuplikat(genererMottattSøknadForTest(fnr = fnr, eier = Applikasjonseier.Tiltakspenger, søknadSpm = søknad.søknadSpm)) shouldBe Unit.right()
+            søknadRepo.lagreHvisIkkeDuplikat(genererMottattSøknadForTest(fnr = fnr, søknadSpm = søknad.søknadSpm)) shouldBe Unit.right()
         }
 
         @Test
         fun `et utfall fra et eldre vedtak overskriver ikke et nyere`() = withCleanDb { søknadRepo ->
             val fnr = nyttTestFødselsnummer()
-            val søknad = genererMottattSøknadForTest(fnr = fnr, eier = Applikasjonseier.Tiltakspenger)
+            val søknad = genererMottattSøknadForTest(fnr = fnr)
             søknadRepo.lagre(søknad)
             val eldreAvslag = Behandlingsutfall(
                 resultat = Behandlingsresultat.AVSLAG,
@@ -408,7 +413,7 @@ class SøknadPostgresRepoTest {
         @Test
         fun `et utfall fra et nyere vedtak overskriver et eldre`() = withCleanDb { søknadRepo ->
             val fnr = nyttTestFødselsnummer()
-            val søknad = genererMottattSøknadForTest(fnr = fnr, eier = Applikasjonseier.Tiltakspenger)
+            val søknad = genererMottattSøknadForTest(fnr = fnr)
             søknadRepo.lagre(søknad)
             val nyereAvslag = Behandlingsutfall(
                 resultat = Behandlingsresultat.AVSLAG,
@@ -425,7 +430,7 @@ class SøknadPostgresRepoTest {
         @Test
         fun `et avbrudd uten vedtak lagres og leses tilbake`() = withCleanDb { søknadRepo ->
             val fnr = nyttTestFødselsnummer()
-            val søknad = genererMottattSøknadForTest(fnr = fnr, eier = Applikasjonseier.Tiltakspenger)
+            val søknad = genererMottattSøknadForTest(fnr = fnr)
             søknadRepo.lagre(søknad)
             val avbrudd = Behandlingsutfall(
                 resultat = Behandlingsresultat.AVBRUTT,

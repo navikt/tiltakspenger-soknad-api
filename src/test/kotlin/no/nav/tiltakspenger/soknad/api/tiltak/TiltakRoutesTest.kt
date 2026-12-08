@@ -11,7 +11,6 @@ import no.nav.tiltakspenger.soknad.api.TILTAK_PATH
 import no.nav.tiltakspenger.soknad.api.pdl.AdressebeskyttelseGradering.FORTROLIG
 import no.nav.tiltakspenger.soknad.api.pdl.AdressebeskyttelseGradering.STRENGT_FORTROLIG
 import no.nav.tiltakspenger.soknad.api.pdl.AdressebeskyttelseGradering.STRENGT_FORTROLIG_UTLAND
-import no.nav.tiltakspenger.soknad.api.soknad.Applikasjonseier
 import no.nav.tiltakspenger.soknad.api.soknad.Periode
 import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
 import no.nav.tiltakspenger.soknad.api.soknad.validering.tiltak
@@ -80,7 +79,6 @@ class TiltakRoutesTest {
             val tidligereSøknad = genererMottattSøknadForTest(
                 fnr = testFødselsnummer,
                 opprettet = mottatt,
-                eier = Applikasjonseier.Tiltakspenger,
                 søknadSpm = spørsmålsbesvarelser(
                     tiltak = tiltak(
                         aktivitetId = "0190c9a2-2222-7000-8000-000000000002",
@@ -111,7 +109,6 @@ class TiltakRoutesTest {
             tac.tiltakshistorikkTransport.leggIKøJson(tiltakshistorikkRespons(kometDeltakelse(fnr = testFødselsnummer)))
             val tidligereSøknad = genererMottattSøknadForTest(
                 fnr = testFødselsnummer,
-                eier = Applikasjonseier.Tiltakspenger,
                 søknadSpm = spørsmålsbesvarelser(
                     tiltak = tiltak(
                         aktivitetId = "0190c9a2-2222-7000-8000-000000000002",
@@ -144,7 +141,6 @@ class TiltakRoutesTest {
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
             val tidligereSøknad = genererMottattSøknadForTest(
                 fnr = testFødselsnummer,
-                eier = Applikasjonseier.Tiltakspenger,
                 søknadSpm = spørsmålsbesvarelser(
                     tiltak = tiltak(
                         aktivitetId = "0190c9a2-2222-7000-8000-000000000002",
@@ -207,7 +203,6 @@ class TiltakRoutesTest {
             )
             fun søknad(mottatt: LocalDateTime) = genererMottattSøknadForTest(
                 fnr = testFødselsnummer,
-                eier = Applikasjonseier.Tiltakspenger,
                 søknadSpm = søknadSpm,
                 opprettet = mottatt,
             ).also { tac.søknadRepo.lagre(it) }
@@ -254,7 +249,6 @@ class TiltakRoutesTest {
             tac.tiltakshistorikkTransport.leggIKøJson(tiltakshistorikkRespons(kometDeltakelse(fnr = testFødselsnummer)))
             val tidligereSøknad = genererMottattSøknadForTest(
                 fnr = testFødselsnummer,
-                eier = Applikasjonseier.Tiltakspenger,
                 søknadSpm = spørsmålsbesvarelser(
                     tiltak = tiltak(
                         aktivitetId = "0190c9a2-2222-7000-8000-000000000002",

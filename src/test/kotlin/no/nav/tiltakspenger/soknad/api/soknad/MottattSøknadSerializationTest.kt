@@ -13,7 +13,6 @@ class MottattSøknadSerializationTest {
     fun `serialiserer journalpostId som streng`() {
         val mottattSøknad = genererMottattSøknadForTest(
             opprettet = nå(fixedClock),
-            eier = Applikasjonseier.Tiltakspenger,
         ).copy(
             journalført = nå(fixedClock),
             journalpostId = JournalpostId("123456789"),

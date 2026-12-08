@@ -1,8 +1,14 @@
 package no.nav.tiltakspenger.soknad.api.soknad
 
 import arrow.core.Either
+import no.nav.tiltakspenger.libs.common.JournalpostId
 import no.nav.tiltakspenger.libs.common.SøknadId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
+import no.nav.tiltakspenger.soknad.api.domain.Søknad
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilJournalføring
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilSaksbehandling
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadUtenSaksnummer
+import java.time.LocalDateTime
 
 /**
  * Lagring av mottatte søknader.
@@ -19,10 +25,8 @@ interface SøknadRepo {
      */
     fun lagreHvisIkkeDuplikat(mottattSøknad: MottattSøknad): Either<TidligereSøknad, Unit>
 
-    /** Alle søknadene brukeren har sendt inn, uansett eier, med svarene men uten vedlegg. */
-    fun hentTidligereSøknader(fnr: String): List<TidligereSøknad>
-
-    fun oppdater(mottattSøknad: MottattSøknad)
+    /** De nyeste søknadene brukeren har sendt inn, høyst [limit], med svarene men uten vedlegg. */
+    fun hentTidligereSøknader(fnr: String, limit: Int = 100): List<TidligereSøknad>
 
     /**
      * Lagrer utfallet av behandlingen av søknaden.
@@ -30,18 +34,39 @@ interface SøknadRepo {
      */
     fun lagreBehandlingsutfall(søknadId: SøknadId, behandlingsutfall: Behandlingsutfall): Either<SøknadFinnesIkke, Unit>
 
-    /** Tiltakspenger-søknader som ennå ikke har fått tildelt saksnummer fra saksbehandling-api. */
-    fun hentSøknaderUtenSaksnummer(): List<MottattSøknad>
+    /** De eldste tiltakspenger-søknadene som ennå ikke har fått tildelt saksnummer fra saksbehandling-api, høyst [limit]. */
+    fun hentIderUtenSaksnummer(limit: Int = 100): List<SøknadId>
 
-    /** Tiltakspenger-søknader med saksnummer, og alle arena-søknader. */
-    fun hentSøknaderKlareForJournalføring(): List<MottattSøknad>
+    /** Søknaden, hvis den fortsatt mangler saksnummer. */
+    fun hentUtenSaksnummer(søknadId: SøknadId): SøknadUtenSaksnummer?
 
-    /** Journalførte tiltakspenger-søknader som ennå ikke er sendt videre til saksbehandling-api. */
-    fun hentSøknaderSomSkalSendesTilSaksbehandlingApi(): List<MottattSøknad>
+    /** Lagrer saksnummeret, med mindre søknaden allerede har fått et. */
+    fun lagreSaksnummer(søknadId: SøknadId, saksnummer: String)
 
-    fun hentBrukersSøknader(fnr: String, eier: Applikasjonseier): List<MottattSøknad>
+    /** De eldste ujournalførte søknadene med saksnummer, høyst [limit]. */
+    fun hentIderTilJournalføring(limit: Int = 100): List<SøknadId>
 
-    fun hentSøknad(søknadId: SøknadId): MottattSøknad?
+    /** Søknaden, hvis den fortsatt skal journalføres. */
+    fun hentTilJournalføring(søknadId: SøknadId): SøknadTilJournalføring?
+
+    /** Lagrer journalføringen, med mindre søknaden allerede er journalført. */
+    fun markerJournalført(
+        søknadId: SøknadId,
+        journalpostId: JournalpostId,
+        journalført: LocalDateTime,
+        fornavn: String,
+        etternavn: String,
+        søknad: Søknad,
+    )
+
+    /** De eldste journalførte tiltakspenger-søknadene som ennå ikke er sendt videre til saksbehandling-api, høyst [limit]. */
+    fun hentIderTilSaksbehandling(limit: Int = 100): List<SøknadId>
+
+    /** Søknaden, hvis den er journalført og fortsatt skal sendes til saksbehandling-api. */
+    fun hentTilSaksbehandling(søknadId: SøknadId): SøknadTilSaksbehandling?
+
+    /** Lagrer når søknaden ble sendt til saksbehandling-api, med mindre det allerede er lagret. */
+    fun markerSendtTilSaksbehandling(søknadId: SøknadId, sendt: LocalDateTime)
 
     fun oppdaterFnr(gammeltFnr: Fnr, nyttFnr: Fnr)
 }

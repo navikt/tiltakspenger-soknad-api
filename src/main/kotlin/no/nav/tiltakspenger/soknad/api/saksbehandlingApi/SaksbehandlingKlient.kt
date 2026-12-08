@@ -16,7 +16,12 @@ interface SaksbehandlingKlient {
         correlationId: CorrelationId,
     ): Either<HttpKlientError, Unit>
 
-    suspend fun hentEllerOpprettSaksnummer(
+    /**
+     * Kaller POST /saksnummer i saksbehandling-api, som slår opp saken til personen på fnr og oppretter en ny sak med nytt saksnummer hvis den ikke finnes.
+     * Returnerer saksnummeret til saken.
+     * Navnet sier sak fordi det er saken som opprettes, ikke bare et nummer.
+     */
+    suspend fun hentEllerOpprettSak(
         fnr: Fnr,
         correlationId: CorrelationId,
     ): Either<HttpKlientError, String>

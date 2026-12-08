@@ -22,7 +22,6 @@ import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.jobber.TaskResultat
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Readiness
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.konfigurerOppstart
-import no.nav.tiltakspenger.soknad.api.soknad.Applikasjonseier
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.testutils.TestApplicationContext
 import no.nav.tiltakspenger.soknad.api.testutils.enkelPdf
@@ -44,7 +43,7 @@ class BakgrunnsprosesserTest {
         val tasks = jobber(TestApplicationContext())
 
         tasks.map { it.navn } shouldContainExactly listOf(
-            "soknad-jobb-hent-saksnummer",
+            "soknad-jobb-knytt-soknad-til-sak",
             "soknad-jobb-journalfør",
             "soknad-jobb-send-til-saksbehandling",
         )
@@ -52,13 +51,13 @@ class BakgrunnsprosesserTest {
     }
 
     @Test
-    fun `hent-saksnummer-jobben henter saksnummer for søknadene som mangler det`() = runTest {
+    fun `knytt-til-sak-jobben knytter søknadene som mangler en sak`() = runTest {
         val tac = TestApplicationContext()
-        val søknad = genererMottattSøknadForTest(eier = Applikasjonseier.Tiltakspenger, saksnummer = null)
+        val søknad = genererMottattSøknadForTest(saksnummer = null)
         tac.søknadRepo.lagre(søknad)
         tac.saksbehandlingApiTransport.leggIKøJson("""{"saksnummer":"1234"}""")
 
-        val resultat = jobber(tac).single { it.navn == "soknad-jobb-hent-saksnummer" }.utfør(correlationId)
+        val resultat = jobber(tac).single { it.navn == "soknad-jobb-knytt-soknad-til-sak" }.utfør(correlationId)
 
         resultat shouldBe TaskResultat.Ferdig
         tac.søknadRepo.hentSøknad(søknad.id)?.saksnummer shouldBe "1234"
@@ -68,7 +67,6 @@ class BakgrunnsprosesserTest {
     fun `journalfør-jobben journalfører søknadene som er klare`() = runTest {
         val tac = TestApplicationContext()
         val søknad = genererMottattSøknadForTest(
-            eier = Applikasjonseier.Tiltakspenger,
             saksnummer = "1234",
             vedlegg = emptyList(),
         )
@@ -89,7 +87,6 @@ class BakgrunnsprosesserTest {
         val opprettet = nå(fixedClock)
         val søknad = genererMottattSøknadForTest(
             opprettet = opprettet,
-            eier = Applikasjonseier.Tiltakspenger,
             saksnummer = "1234",
             vedlegg = emptyList(),
         ).copy(
@@ -104,6 +101,13 @@ class BakgrunnsprosesserTest {
 
         resultat shouldBe TaskResultat.Ferdig
         tac.søknadRepo.hentSøknad(søknad.id)?.sendtTilVedtak shouldNotBe null
+    }
+
+    @Test
+    fun `jobbene gir ingen arbeid når køene er tomme`() = runTest {
+        val tac = TestApplicationContext()
+
+        jobber(tac).map { it.utfør(correlationId) } shouldBe List(3) { TaskResultat.IngenArbeid }
     }
 
     @Test

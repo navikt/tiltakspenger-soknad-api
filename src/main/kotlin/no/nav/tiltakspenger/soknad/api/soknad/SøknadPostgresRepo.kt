@@ -3,18 +3,22 @@ package no.nav.tiltakspenger.soknad.api.soknad
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
-import kotliquery.Row
 import kotliquery.Session
 import kotliquery.queryOf
 import kotliquery.sessionOf
 import no.nav.tiltakspenger.libs.common.JournalpostId
 import no.nav.tiltakspenger.libs.common.SøknadId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
+import no.nav.tiltakspenger.soknad.api.domain.Søknad
 import no.nav.tiltakspenger.soknad.api.domain.toDbJson
 import no.nav.tiltakspenger.soknad.api.domain.toSøknadDbJson
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilJournalføring
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilSaksbehandling
+import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadUtenSaksnummer
 import no.nav.tiltakspenger.soknad.api.vedlegg.toDbJson
 import no.nav.tiltakspenger.soknad.api.vedlegg.vedleggDbJson
 import org.intellij.lang.annotations.Language
+import java.time.LocalDateTime
 import javax.sql.DataSource
 
 class SøknadPostgresRepo(
@@ -46,13 +50,13 @@ class SøknadPostgresRepo(
         }
     }
 
-    override fun hentTidligereSøknader(fnr: String): List<TidligereSøknad> {
+    override fun hentTidligereSøknader(fnr: String, limit: Int): List<TidligereSøknad> {
         return sessionOf(dataSource).use {
-            it.hentTidligereSøknader(fnr)
+            it.hentTidligereSøknader(fnr, limit)
         }
     }
 
-    private fun Session.hentTidligereSøknader(fnr: String): List<TidligereSøknad> {
+    private fun Session.hentTidligereSøknader(fnr: String, limit: Int = 100): List<TidligereSøknad> {
         return run(
             queryOf(
                 //language=SQL
@@ -60,8 +64,10 @@ class SøknadPostgresRepo(
                     SELECT id, opprettet, søknadSpm, behandlingsutfall, behandlingsutfall_vedtak_id, behandlingsutfall_tidspunkt
                     FROM søknad
                     WHERE fnr = :fnr
+                    ORDER BY opprettet DESC
+                    LIMIT :limit
                 """.trimIndent(),
-                mapOf("fnr" to fnr),
+                mapOf("fnr" to fnr, "limit" to limit),
             ).map { row ->
                 TidligereSøknad(
                     id = SøknadId.fromString(row.string("id")),
@@ -141,141 +147,222 @@ class SøknadPostgresRepo(
                     "journalfort" to mottattSøknad.journalført,
                     "journalpostId" to mottattSøknad.journalpostId?.toString(),
                     "opprettet" to mottattSøknad.opprettet,
-                    "eier" to mottattSøknad.eier.toDb(),
                     "saksnummer" to mottattSøknad.saksnummer,
                 ),
             ).asUpdate,
         )
     }
 
-    override fun oppdater(mottattSøknad: MottattSøknad) {
+    override fun hentIderUtenSaksnummer(limit: Int): List<SøknadId> {
+        return sessionOf(dataSource).use {
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        SELECT id
+                        FROM søknad
+                        WHERE saksnummer IS NULL
+                          AND eier = 'tp'
+                        ORDER BY opprettet
+                        LIMIT :limit
+                    """.trimIndent(),
+                    mapOf("limit" to limit),
+                ).map { row -> SøknadId.fromString(row.string("id")) }.asList,
+            )
+        }
+    }
+
+    override fun hentUtenSaksnummer(søknadId: SøknadId): SøknadUtenSaksnummer? {
+        return sessionOf(dataSource).use {
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        SELECT id, fnr
+                        FROM søknad
+                        WHERE id = :id
+                          AND saksnummer IS NULL
+                          AND eier = 'tp'
+                    """.trimIndent(),
+                    mapOf("id" to søknadId.toString()),
+                ).map { row ->
+                    SøknadUtenSaksnummer(
+                        id = SøknadId.fromString(row.string("id")),
+                        fnr = Fnr.fromString(row.string("fnr")),
+                    )
+                }.asSingle,
+            )
+        }
+    }
+
+    override fun lagreSaksnummer(søknadId: SøknadId, saksnummer: String) {
         sessionOf(dataSource).use {
-            it.transaction { transaction ->
-                transaction.run(
-                    queryOf(
-                        sqlOppdater,
-                        mapOf(
-                            "id" to mottattSøknad.id.toString(),
-                            "soknad" to mottattSøknad.søknad?.toDbJson(),
-                            "fornavn" to mottattSøknad.fornavn,
-                            "etternavn" to mottattSøknad.etternavn,
-                            "sendtTilVedtak" to mottattSøknad.sendtTilVedtak,
-                            "journalfort" to mottattSøknad.journalført,
-                            "journalpostId" to mottattSøknad.journalpostId?.toString(),
-                            "saksnummer" to mottattSøknad.saksnummer,
-                        ),
-                    ).asUpdate,
-                )
-            }
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        UPDATE søknad
+                        SET saksnummer = :saksnummer
+                        WHERE id = :id
+                          AND saksnummer IS NULL
+                    """.trimIndent(),
+                    mapOf(
+                        "id" to søknadId.toString(),
+                        "saksnummer" to saksnummer,
+                    ),
+                ).asUpdate,
+            )
         }
     }
 
-    override fun hentSøknaderUtenSaksnummer(): List<MottattSøknad> {
+    override fun hentIderTilJournalføring(limit: Int): List<SøknadId> {
         return sessionOf(dataSource).use {
-            it.transaction { transaction ->
-                transaction.run(
-                    queryOf(
-                        //language=SQL
-                        """
-                           select * from søknad
-                             where saksnummer is null
-                             and eier = :tp
-                        """.trimIndent(),
-                        mapOf(
-                            "tp" to Applikasjonseier.Tiltakspenger.toDb(),
-                        ),
-                    ).map { row ->
-                        row.toMottattSøknad()
-                    }.asList,
-                )
-            }
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        SELECT id
+                        FROM søknad
+                        WHERE journalført IS NULL
+                          AND saksnummer IS NOT NULL
+                        ORDER BY opprettet
+                        LIMIT :limit
+                    """.trimIndent(),
+                    mapOf("limit" to limit),
+                ).map { row -> SøknadId.fromString(row.string("id")) }.asList,
+            )
         }
     }
 
-    override fun hentSøknaderKlareForJournalføring(): List<MottattSøknad> {
+    override fun hentTilJournalføring(søknadId: SøknadId): SøknadTilJournalføring? {
         return sessionOf(dataSource).use {
-            it.transaction { transaction ->
-                transaction.run(
-                    queryOf(
-                        //language=SQL
-                        """
-                            select * from søknad
-                            where journalført is null
-                            and (saksnummer is not null or eier = :arena)
-                        """.trimIndent(),
-                        mapOf(
-                            "arena" to Applikasjonseier.Arena.toDb(),
-                        ),
-                    ).map { row ->
-                        row.toMottattSøknad()
-                    }.asList,
-                )
-            }
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        SELECT id, fnr, acr, opprettet, søknadSpm, vedlegg, saksnummer
+                        FROM søknad
+                        WHERE id = :id
+                          AND journalført IS NULL
+                          AND saksnummer IS NOT NULL
+                    """.trimIndent(),
+                    mapOf("id" to søknadId.toString()),
+                ).map { row ->
+                    SøknadTilJournalføring(
+                        id = SøknadId.fromString(row.string("id")),
+                        fnr = Fnr.fromString(row.string("fnr")),
+                        acr = row.string("acr"),
+                        opprettet = row.localDateTime("opprettet"),
+                        spørsmålsbesvarelser = row.string("søknadSpm").toSpørsmålsbesvarelserDbJson(),
+                        vedlegg = row.string("vedlegg").vedleggDbJson(),
+                        saksnummer = row.string("saksnummer"),
+                    )
+                }.asSingle,
+            )
         }
     }
 
-    override fun hentSøknaderSomSkalSendesTilSaksbehandlingApi(): List<MottattSøknad> {
-        return sessionOf(dataSource).use {
-            it.transaction { transaction ->
-                transaction.run(
-                    queryOf(
-                        //language=SQL
-                        """
-                           select * from søknad
-                             where journalført is not null
-                             and sendt_til_vedtak is null
-                             and eier = :tp
-                        """.trimIndent(),
-                        mapOf(
-                            "tp" to Applikasjonseier.Tiltakspenger.toDb(),
-                        ),
-                    ).map { row ->
-                        row.toMottattSøknad()
-                    }.asList,
-                )
-            }
+    override fun markerJournalført(
+        søknadId: SøknadId,
+        journalpostId: JournalpostId,
+        journalført: LocalDateTime,
+        fornavn: String,
+        etternavn: String,
+        søknad: Søknad,
+    ) {
+        sessionOf(dataSource).use {
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        UPDATE søknad
+                        SET journalpostId = :journalpostId,
+                            journalført = :journalfort,
+                            fornavn = :fornavn,
+                            etternavn = :etternavn,
+                            søknad = to_jsonb(:soknad::jsonb)
+                        WHERE id = :id
+                          AND journalført IS NULL
+                          AND saksnummer IS NOT NULL
+                    """.trimIndent(),
+                    mapOf(
+                        "id" to søknadId.toString(),
+                        "journalpostId" to journalpostId.toString(),
+                        "journalfort" to journalført,
+                        "fornavn" to fornavn,
+                        "etternavn" to etternavn,
+                        "soknad" to søknad.toDbJson(),
+                    ),
+                ).asUpdate,
+            )
         }
     }
 
-    override fun hentBrukersSøknader(fnr: String, eier: Applikasjonseier): List<MottattSøknad> {
+    override fun hentIderTilSaksbehandling(limit: Int): List<SøknadId> {
         return sessionOf(dataSource).use {
-            it.transaction { transaction ->
-                transaction.run(
-                    queryOf(
-                        //language=SQL
-                        """
-                           select * from søknad
-                             where fnr = :fnr
-                             and eier = :eier
-                        """.trimIndent(),
-                        mapOf(
-                            "fnr" to fnr,
-                            "eier" to eier.toDb(),
-                        ),
-                    ).map { row ->
-                        row.toMottattSøknad()
-                    }.asList,
-                )
-            }
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        SELECT id
+                        FROM søknad
+                        WHERE journalført IS NOT NULL
+                          AND sendt_til_vedtak IS NULL
+                          AND eier = 'tp'
+                        ORDER BY opprettet
+                        LIMIT :limit
+                    """.trimIndent(),
+                    mapOf("limit" to limit),
+                ).map { row -> SøknadId.fromString(row.string("id")) }.asList,
+            )
         }
     }
 
-    override fun hentSøknad(søknadId: SøknadId): MottattSøknad? {
+    override fun hentTilSaksbehandling(søknadId: SøknadId): SøknadTilSaksbehandling? {
         return sessionOf(dataSource).use {
-            it.transaction { transaction ->
-                transaction.run(
-                    queryOf(
-                        """
-                           select * from søknad where id = :id
-                        """.trimIndent(),
-                        mapOf(
-                            "id" to søknadId.toString(),
-                        ),
-                    ).map { row ->
-                        row.toMottattSøknad()
-                    }.asSingle,
-                )
-            }
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        SELECT id, søknad, journalpostId, saksnummer
+                        FROM søknad
+                        WHERE id = :id
+                          AND journalført IS NOT NULL
+                          AND sendt_til_vedtak IS NULL
+                          AND eier = 'tp'
+                    """.trimIndent(),
+                    mapOf("id" to søknadId.toString()),
+                ).map { row ->
+                    // Journalføringen setter søknad og journalpostId i samme setning som journalført.
+                    // Saksnummer er satt fordi journalføringskøen bare slipper gjennom tiltakspenger-søknader som har saksnummer.
+                    SøknadTilSaksbehandling(
+                        id = SøknadId.fromString(row.string("id")),
+                        søknad = row.string("søknad").toSøknadDbJson(),
+                        journalpostId = JournalpostId(row.string("journalpostId")),
+                        saksnummer = row.string("saksnummer"),
+                    )
+                }.asSingle,
+            )
+        }
+    }
+
+    override fun markerSendtTilSaksbehandling(søknadId: SøknadId, sendt: LocalDateTime) {
+        sessionOf(dataSource).use {
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        UPDATE søknad
+                        SET sendt_til_vedtak = :sendt
+                        WHERE id = :id
+                          AND sendt_til_vedtak IS NULL
+                    """.trimIndent(),
+                    mapOf(
+                        "id" to søknadId.toString(),
+                        "sendt" to sendt,
+                    ),
+                ).asUpdate,
+            )
         }
     }
 
@@ -295,30 +382,10 @@ class SøknadPostgresRepo(
         }
     }
 
-    private fun Row.toMottattSøknad(): MottattSøknad {
-        return MottattSøknad(
-            id = SøknadId.fromString(string("id")),
-            versjon = string("versjon"),
-            søknad = stringOrNull("søknad")?.toSøknadDbJson(),
-            søknadSpm = string("søknadSpm").toSpørsmålsbesvarelserDbJson(),
-            vedlegg = string("vedlegg").vedleggDbJson(),
-            acr = string("acr"),
-            fnr = string("fnr"),
-            fornavn = stringOrNull("fornavn"),
-            etternavn = stringOrNull("etternavn"),
-            sendtTilVedtak = localDateTimeOrNull("sendt_til_vedtak"),
-            journalført = localDateTimeOrNull("journalført"),
-            journalpostId = stringOrNull("journalpostId")?.let(::JournalpostId),
-            opprettet = localDateTime("opprettet"),
-            eier = Applikasjonseier.toApplikasjonseier(string("eier")),
-            saksnummer = stringOrNull("saksnummer"),
-        )
-    }
-
     @Language("PostgreSQL")
     private val sqlLagre =
         """
-        insert into søknad (
+        INSERT INTO søknad (
             id,
             versjon,
             søknad,
@@ -332,9 +399,8 @@ class SøknadPostgresRepo(
             journalført,
             journalpostId,
             opprettet,
-            eier,
             saksnummer
-        ) values (
+        ) VALUES (
             :id,
             :versjon,
             to_jsonb(:soknad::jsonb),
@@ -348,22 +414,7 @@ class SøknadPostgresRepo(
             :journalfort,
             :journalpostId,
             :opprettet,
-            :eier,
             :saksnummer
         )
-        """.trimIndent()
-
-    @Language("PostgreSQL")
-    private val sqlOppdater =
-        """
-            update søknad set
-                fornavn = :fornavn,
-                etternavn = :etternavn,
-                søknad = to_jsonb(:soknad::jsonb),
-                sendt_til_vedtak = :sendtTilVedtak,
-                journalført = :journalfort,
-                journalpostId = :journalpostId,
-                saksnummer = :saksnummer
-            where id = :id
         """.trimIndent()
 }

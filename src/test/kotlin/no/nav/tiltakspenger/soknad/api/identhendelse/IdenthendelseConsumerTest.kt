@@ -9,7 +9,6 @@ import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.common.random
 import no.nav.tiltakspenger.libs.json.serialize
 import no.nav.tiltakspenger.libs.kafka.infra.KafkaConfig
-import no.nav.tiltakspenger.soknad.api.soknad.Applikasjonseier
 import no.nav.tiltakspenger.soknad.api.testutils.FakeSøknadRepo
 import no.nav.tiltakspenger.soknad.api.util.genererMottattSøknadForTest
 import org.junit.jupiter.api.Test
@@ -32,8 +31,8 @@ class IdenthendelseConsumerTest {
         val gammeltFnr = Fnr.random()
         val nyttFnr = Fnr.random()
         val urelatertFnr = Fnr.random()
-        val søknad = genererMottattSøknadForTest(fnr = gammeltFnr.verdi, eier = Applikasjonseier.Tiltakspenger)
-        val annenBrukersSøknad = genererMottattSøknadForTest(fnr = urelatertFnr.verdi, eier = Applikasjonseier.Tiltakspenger)
+        val søknad = genererMottattSøknadForTest(fnr = gammeltFnr.verdi)
+        val annenBrukersSøknad = genererMottattSøknadForTest(fnr = urelatertFnr.verdi)
         søknadRepo.lagre(søknad)
         søknadRepo.lagre(annenBrukersSøknad)
         val identhendelse = IdenthendelseDto(gammeltFnr = gammeltFnr.verdi, nyttFnr = nyttFnr.verdi)

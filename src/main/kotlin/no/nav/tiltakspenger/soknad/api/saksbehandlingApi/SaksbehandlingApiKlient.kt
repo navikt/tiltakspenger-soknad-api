@@ -66,7 +66,7 @@ class SaksbehandlingApiKlient(
             godta = Statusregel.Eksakt(200),
         ).map { }
 
-    override suspend fun hentEllerOpprettSaksnummer(
+    override suspend fun hentEllerOpprettSak(
         fnr: Fnr,
         correlationId: CorrelationId,
     ): Either<HttpKlientError, String> =

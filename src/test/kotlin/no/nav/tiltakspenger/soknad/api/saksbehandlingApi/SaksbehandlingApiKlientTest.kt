@@ -43,7 +43,7 @@ class SaksbehandlingApiKlientTest {
             )
 
             runTest {
-                klient(wiremock.baseUrl()).hentEllerOpprettSaksnummer(fnr, correlationId).getOrFail() shouldBe "202501011001"
+                klient(wiremock.baseUrl()).hentEllerOpprettSak(fnr, correlationId).getOrFail() shouldBe "202501011001"
             }
         }
     }
@@ -53,7 +53,7 @@ class SaksbehandlingApiKlientTest {
         val transport = FakeHttpTransport()
         transport.leggIKøJson("""{"saksnummer":"202501011001"}""")
 
-        klient("http://sb-api", transport).hentEllerOpprettSaksnummer(fnr, correlationId).getOrFail()
+        klient("http://sb-api", transport).hentEllerOpprettSak(fnr, correlationId).getOrFail()
 
         val kall = transport.mottatteKall.single()
         kall.uri.toString() shouldBe "http://sb-api/saksnummer"
@@ -90,7 +90,7 @@ class SaksbehandlingApiKlientTest {
         // 500 er retryable, så alle fire forsøkene må legges i kø.
         repeat(4) { transport.leggIKøStatus(500, body = "noe gikk galt") }
 
-        val feil = klient("http://sb-api", transport).hentEllerOpprettSaksnummer(fnr, correlationId).leftOrNull()!!
+        val feil = klient("http://sb-api", transport).hentEllerOpprettSak(fnr, correlationId).leftOrNull()!!
 
         feil.shouldBeInstanceOf<HttpKlientError.UventetStatus>().body shouldContain "noe gikk galt"
     }
@@ -100,7 +100,7 @@ class SaksbehandlingApiKlientTest {
         val transport = FakeHttpTransport()
         repeat(4) { transport.leggIKøStatus(503, body = "nede") }
 
-        klient("http://sb-api", transport).hentEllerOpprettSaksnummer(fnr, correlationId).leftOrNull()!!
+        klient("http://sb-api", transport).hentEllerOpprettSak(fnr, correlationId).leftOrNull()!!
 
         transport.mottatteKall.size shouldBe 4
     }
