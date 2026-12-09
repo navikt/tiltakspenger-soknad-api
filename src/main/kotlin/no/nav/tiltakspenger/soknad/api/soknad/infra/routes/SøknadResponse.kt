@@ -14,6 +14,6 @@ data class SøknadResponse(
 data class SøknadUtenEndringerResponse(
     val mottatt: LocalDateTime,
 ) : ErrorJsonBase {
-    override val kode: String = "SØKNAD_UTEN_ENDRINGER"
+    override val kode: String = "søknad_uten_endringer"
     override val melding: String = "Søknaden har de samme svarene som en søknad vi allerede har mottatt for denne tiltaksdeltakelsen og perioden, og som ikke er ferdig behandlet."
 }

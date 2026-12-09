@@ -277,7 +277,7 @@ class SøknadRoutesTest {
 
             response.status shouldBe HttpStatusCode.Conflict
             val body = objectMapper.readTree(response.bodyAsText())
-            body["kode"].asString() shouldBe "SØKNAD_UTEN_ENDRINGER"
+            body["kode"].asString() shouldBe "søknad_uten_endringer"
             LocalDateTime.parse(body["mottatt"].asString()) shouldBe førsteSøknad.opprettet
             tac.søknadRepo.alle shouldBe listOf(førsteSøknad)
             tac.metricsCollector.antallSøknaderUtenEndringerCounter.count() shouldBe 1.0
