@@ -185,10 +185,6 @@ class Tiltak(
         return true
     }
 
-    override fun toString(): String {
-        return "Tiltak(periode=$periode, arenaRegistrertPeriode=$arenaRegistrertPeriode)"
-    }
-
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Tiltak) return false

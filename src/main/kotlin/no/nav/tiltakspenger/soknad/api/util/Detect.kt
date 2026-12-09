@@ -20,6 +20,5 @@ object Detect {
     fun ByteArray.detect(): String = tika.detect(this)
 }
 
-fun sjekkContentType(filInnholdBa: ByteArray) = filInnholdBa.detect().takeIf { godkjenteFiltyper.contains(it) } ?: throw UnsupportedContentException("Vedleggstype ikke støttet!")
-
-class UnsupportedContentException(message: String) : RuntimeException(message)
+/** Innholdstypen hvis den er blant [godkjenteFiltyper], ellers `null`. */
+fun ByteArray.godkjentFiltype(): String? = detect().takeIf { godkjenteFiltyper.contains(it) }

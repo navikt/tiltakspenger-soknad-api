@@ -1,7 +1,9 @@
-package no.nav.tiltakspenger.soknad.api.soknad.routes
+package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
-import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.http.ContentDisposition
 import io.ktor.http.HeaderValueParam
 import io.ktor.http.Headers
@@ -9,16 +11,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.append
 import io.ktor.http.content.MultiPartData
 import io.ktor.http.content.PartData
-import io.ktor.server.plugins.requestvalidation.RequestValidationException
-import io.ktor.utils.io.core.Input
-import io.ktor.utils.io.core.endOfInput
 import io.ktor.utils.io.jvm.nio.toByteReadChannel
-import io.mockk.clearAllMocks
-import io.mockk.every
-import io.mockk.justRun
-import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.Buffer
 import kotlinx.io.asByteChannel
@@ -27,10 +20,9 @@ import no.nav.tiltakspenger.soknad.api.soknad.Introduksjonsprogram
 import no.nav.tiltakspenger.soknad.api.soknad.Periode
 import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
 import no.nav.tiltakspenger.soknad.api.soknad.validering.toJsonString
+import no.nav.tiltakspenger.soknad.api.testutils.enkelPdf
+import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import no.nav.tiltakspenger.soknad.api.util.Detect
-import no.nav.tiltakspenger.soknad.api.util.sjekkContentType
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
@@ -43,24 +35,10 @@ class SoknadRequestMapperTest {
         }
     }
 
-    @BeforeEach
-    fun setup() {
-        clearAllMocks()
-    }
-
-    @AfterEach
-    fun tearDown() {
-        // mockkStatic muterer global statisk tilstand; unmock så det ikke lekker til andre testklasser (jf. DetectTest).
-        unmockkAll()
-    }
-
     @Test
     fun `taInnSøknadSomMultipart leser inn MultiPartData med gyldig søknad to vedlegg`() {
-        mockkStatic("no.nav.tiltakspenger.soknad.api.util.DetectKt")
-        every { sjekkContentType(any()) } returns Detect.APPLICATON_PDF
-
-        val buffer1 = Buffer()
-        val buffer2 = Buffer()
+        val buffer1 = Buffer().apply { write(enkelPdf()) }
+        val buffer2 = Buffer().apply { write(enkelPdf()) }
 
         val mockMultiPartData = MockMultiPartData(
             mutableListOf(
@@ -101,20 +79,14 @@ class SoknadRequestMapperTest {
         )
 
         runBlocking {
-            val (søknad, vedlegg) = taInnSøknadSomMultipart(mockMultiPartData, fixedClock)
+            val (søknad, vedlegg) = taInnSøknadSomMultipart(mockMultiPartData, fixedClock).getOrNull().shouldNotBeNull()
             søknad.tiltak.aktivitetId shouldBe "123"
-            vedlegg.size shouldBe 2
+            vedlegg.map { it.contentType } shouldBe listOf(Detect.APPLICATON_PDF, Detect.APPLICATON_PDF)
         }
     }
 
     @Test
-    fun `taInnSøknadSomMultipart gir feil ved ugyldig søknad`() {
-        val input: Input = mockk()
-        every { input.endOfInput } returns true
-        justRun { input.close() }
-        mockkStatic("no.nav.tiltakspenger.soknad.api.util.DetectKt")
-        every { sjekkContentType(any()) } returns Detect.APPLICATON_PDF
-
+    fun `taInnSøknadSomMultipart gir ValideringFeilet ved ugyldig søknad`() {
         val introduksjonsprogram = Introduksjonsprogram(
             deltar = true,
             periode = Periode(
@@ -140,12 +112,12 @@ class SoknadRequestMapperTest {
         )
 
         runBlocking {
-            shouldThrow<RequestValidationException> { taInnSøknadSomMultipart(mockMultiPartData, fixedClock) }
+            taInnSøknadSomMultipart(mockMultiPartData, fixedClock).leftOrNull().shouldBeInstanceOf<UgyldigSøknad.ValideringFeilet>()
         }
     }
 
     @Test
-    fun `toSpørsmålsbesvarelser kaster UnrecognizedFormItemException ved ukjent form-nøkkel`() {
+    fun `toSpørsmålsbesvarelser gir UkjentSkjemafelt ved ukjent form-nøkkel`() {
         val formItemMedUkjentNøkkel = PartData.FormItem(
             gyldigSpørsmålsbesvarelser.toJsonString(),
             {},
@@ -158,11 +130,28 @@ class SoknadRequestMapperTest {
             },
         )
 
-        shouldThrow<UnrecognizedFormItemException> { formItemMedUkjentNøkkel.toSpørsmålsbesvarelser(fixedClock) }
+        formItemMedUkjentNøkkel.toSpørsmålsbesvarelser(fixedClock).leftOrNull() shouldBe UgyldigSøknad.UkjentSkjemafelt
     }
 
     @Test
-    fun `MissingContentException bærer meldingen videre`() {
-        MissingContentException("mangler innhold").message shouldBe "mangler innhold"
+    fun `KunneIkkeLeseSøknad maskerer årsak i toString`() {
+        val fnr = nyttTestFødselsnummer()
+        val formItem = PartData.FormItem(
+            """{"harBekreftetAlleOpplysninger": "$fnr"}""",
+            {},
+            Headers.build {
+                append(HttpHeaders.ContentType, "application/json")
+                append(
+                    HttpHeaders.ContentDisposition,
+                    ContentDisposition("søknad", listOf(HeaderValueParam("name", "søknad"))),
+                )
+            },
+        )
+
+        val feil = formItem.toSpørsmålsbesvarelser(fixedClock).leftOrNull()
+            .shouldBeInstanceOf<UgyldigSøknad.KunneIkkeLeseSøknad>()
+
+        feil.toString() shouldBe "KunneIkkeLeseSøknad(årsak=*****)"
+        feil.toString() shouldNotContain fnr
     }
 }

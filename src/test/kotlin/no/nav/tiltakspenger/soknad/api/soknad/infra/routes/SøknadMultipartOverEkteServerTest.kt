@@ -1,4 +1,4 @@
-package no.nav.tiltakspenger.soknad.api.soknad.routes
+package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
 import io.kotest.matchers.shouldBe
 import io.ktor.server.engine.embeddedServer

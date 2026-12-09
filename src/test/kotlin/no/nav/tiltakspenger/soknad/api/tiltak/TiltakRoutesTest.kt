@@ -229,7 +229,7 @@ class TiltakRoutesTest {
             val deltakelse = response.body<TiltakDto>().tiltak.single()
             // Gjenåpnet vises som under behandling, uten utfall.
             deltakelse.tidligereSøknad!!.mottatt shouldBe gjenåpnet.opprettet
-            deltakelse.tidligereSøknad!!.behandlingsutfall shouldBe null
+            deltakelse.tidligereSøknad.behandlingsutfall shouldBe null
             deltakelse.sisteVedtak shouldBe SisteVedtakDto(
                 søknadMottatt = innvilget.opprettet,
                 behandlingsutfall = BehandlingsutfallDto(

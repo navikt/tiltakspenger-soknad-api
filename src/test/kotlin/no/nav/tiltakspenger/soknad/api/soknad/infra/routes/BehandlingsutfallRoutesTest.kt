@@ -1,9 +1,8 @@
-package no.nav.tiltakspenger.soknad.api.soknad.routes
+package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
 import io.kotest.matchers.shouldBe
 import io.ktor.http.HttpStatusCode
 import no.nav.tiltakspenger.libs.common.SøknadId
-import no.nav.tiltakspenger.libs.common.random
 import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsresultat
 import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsutfall
 import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser

@@ -1,6 +1,5 @@
 package no.nav.tiltakspenger.soknad.api.util
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import no.nav.tiltakspenger.soknad.api.util.Detect.detect
 import org.junit.jupiter.api.Test
@@ -41,10 +40,10 @@ class DetectTest {
     }
 
     @Test
-    fun `sjekkContentType godtar godkjente filtyper og kaster på andre`() {
-        sjekkContentType(pngBytes) shouldBe Detect.IMAGE_PNG
-        sjekkContentType(jpegBytes) shouldBe Detect.IMAGE_JPEG
-        sjekkContentType(pdfBytes) shouldBe Detect.APPLICATON_PDF
-        shouldThrow<UnsupportedContentException> { sjekkContentType(tekstBytes) }
+    fun `godkjentFiltype gir typen for godkjente filtyper og null for andre`() {
+        pngBytes.godkjentFiltype() shouldBe Detect.IMAGE_PNG
+        jpegBytes.godkjentFiltype() shouldBe Detect.IMAGE_JPEG
+        pdfBytes.godkjentFiltype() shouldBe Detect.APPLICATON_PDF
+        tekstBytes.godkjentFiltype() shouldBe null
     }
 }

@@ -1,5 +1,7 @@
 package no.nav.tiltakspenger.soknad.api
 
+import io.github.oshai.kotlinlogging.KLogger
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.tiltakspenger.libs.logging.Sikkerlogg
 import no.nav.tiltakspenger.libs.logging.infra.KotlinLoggingSikkerlogg
@@ -56,6 +58,12 @@ open class ApplicationContext(
     val meterRegistry: PrometheusMeterRegistry,
 ) {
     open val metricsCollector: MetricsCollector by lazy { MetricsCollector(meterRegistry) }
+
+    /**
+     * Loggeren til søknadsruta, med samme navn som da ruta lagde den selv.
+     * Injiseres slik at testene kan fange loggen og se at den ikke inneholder personopplysninger.
+     */
+    open val søknadRoutesLogger: KLogger = KotlinLogging.logger("no.nav.tiltakspenger.soknad.api.soknad.routes.SøknadRoutes")
 
     open val sikkerlogg: Sikkerlogg by lazy {
         KotlinLoggingSikkerlogg(

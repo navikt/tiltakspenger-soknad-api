@@ -1,4 +1,4 @@
-package no.nav.tiltakspenger.soknad.api.soknad.routes
+package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
 import arrow.core.Either
 import arrow.core.getOrElse

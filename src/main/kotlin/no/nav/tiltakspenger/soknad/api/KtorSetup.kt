@@ -12,7 +12,6 @@ import io.ktor.server.plugins.callid.callId
 import io.ktor.server.plugins.callid.callIdMdc
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.server.plugins.requestvalidation.RequestValidation
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.routing.routing
@@ -23,9 +22,8 @@ import no.nav.tiltakspenger.libs.texas.IdentityProvider
 import no.nav.tiltakspenger.libs.texas.TexasAuthenticationProvider
 import no.nav.tiltakspenger.soknad.api.metrics.metricRoutes
 import no.nav.tiltakspenger.soknad.api.pdl.routes.pdlRoutes
-import no.nav.tiltakspenger.soknad.api.soknad.routes.behandlingsutfallRoutes
-import no.nav.tiltakspenger.soknad.api.soknad.routes.søknadRoutes
-import no.nav.tiltakspenger.soknad.api.soknad.validateSøknad
+import no.nav.tiltakspenger.soknad.api.soknad.infra.routes.behandlingsutfallRoutes
+import no.nav.tiltakspenger.soknad.api.soknad.infra.routes.søknadRoutes
 import no.nav.tiltakspenger.soknad.api.tiltak.tiltakRoutes
 import java.util.UUID.randomUUID
 
@@ -36,9 +34,6 @@ fun Application.ktorSetup(
     installCallLogging()
     installJacksonFeature()
     installMetrikker(context)
-    install(RequestValidation) {
-        validateSøknad(context.clock)
-    }
 
     setupRouting(context, readiness)
 }
@@ -81,6 +76,8 @@ fun Application.setupRouting(
                 metricsCollector = context.metricsCollector,
                 nySøknadService = context.nySøknadService,
                 clock = context.clock,
+                log = context.søknadRoutesLogger,
+                sikkerlogg = context.sikkerlogg,
             )
             tiltakRoutes(
                 tiltakService = context.tiltakService,

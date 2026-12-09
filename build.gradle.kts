@@ -98,7 +98,7 @@ dependencies {
     implementation("io.ktor:ktor-server:$ktorVersion")
     implementation("io.ktor:ktor-server-core:$ktorVersion")
     implementation("io.ktor:ktor-server-auth:$ktorVersion")
-    implementation("io.ktor:ktor-server-request-validation:$ktorVersion")
+    implementation("io.ktor:ktor-server-body-limit:$ktorVersion")
 
     // Arrow
     implementation("io.arrow-kt:arrow-core:2.2.3")

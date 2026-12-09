@@ -48,6 +48,10 @@ open class TestApplicationContext(
 
     override val texasClient = TexasClientFake(clock)
 
+    override val søknadRoutesLogger = Loggfanger(name = "no.nav.tiltakspenger.soknad.api.soknad.routes.SøknadRoutes")
+
+    override val sikkerlogg = Sikkerloggfanger()
+
     override val personKlient = PdlClient(
         endepunkt = "http://pdl.test/graphql",
         clock = clock,

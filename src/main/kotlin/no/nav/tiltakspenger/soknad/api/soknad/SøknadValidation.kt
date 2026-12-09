@@ -1,32 +1,9 @@
 package no.nav.tiltakspenger.soknad.api.soknad
 
-import io.ktor.server.plugins.requestvalidation.RequestValidationConfig
-import io.ktor.server.plugins.requestvalidation.RequestValidationException
-import io.ktor.server.plugins.requestvalidation.ValidationResult
 import no.nav.tiltakspenger.soknad.api.isSameOrAfter
 import no.nav.tiltakspenger.soknad.api.isSameOrBefore
 import java.time.Clock
 import java.time.LocalDate
-
-fun RequestValidationConfig.validateSøknad(clock: Clock) {
-    validate<SpørsmålsbesvarelserDTO> { søknad ->
-        val feilmeldinger = valider(søknad, clock)
-
-        if (feilmeldinger.isEmpty()) {
-            ValidationResult.Valid
-        } else {
-            ValidationResult.Invalid(feilmeldinger)
-        }
-    }
-}
-
-fun SpørsmålsbesvarelserDTO.validerRequest(clock: Clock): SpørsmålsbesvarelserDTO {
-    val feilmeldinger = valider(this, clock)
-    if (feilmeldinger.isNotEmpty()) {
-        throw RequestValidationException(this, feilmeldinger)
-    }
-    return this
-}
 
 fun validerTiltak(tiltak: Tiltak): List<String> {
     val feilmeldinger = mutableListOf<String>()
