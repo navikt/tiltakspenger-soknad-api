@@ -2,7 +2,6 @@ import kotlinx.kover.gradle.plugin.dsl.AggregationType
 import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
-val mockkVersion = "1.14.11"
 val ktorVersion = "3.6.0"
 val kotestVersion = "6.2.4"
 val lz4Version = "1.12.0"
@@ -137,8 +136,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     // Delte arkitekturregler; drar inn konsist transitivt (api-avhengighet).
     testImplementation("no.nav.tiltakspenger.libs:konsist-regler:$felleslibVersion")
-    testImplementation("io.mockk:mockk:$mockkVersion")
-    testImplementation("io.mockk:mockk-dsl-jvm:$mockkVersion")
     // Brukes til å lage test-token (PlainJWT).
     testImplementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
@@ -240,6 +237,11 @@ tasks {
         useJUnitPlatform()
         // https://phauer.com/2018/best-practices-unit-testing-kotlin/
         systemProperty("junit.jupiter.testinstance.lifecycle.default", "per_class")
+        // Både testklasser og testmetoder i samme klasse kjører parallelt; ingen tester kan dele muterbar tilstand.
+        // Tester markert med @IsolatedDatabaseTest serialiseres via ResourceLock.
+        systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+        systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
+        systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
 
         // DevConfig/ProdConfig leser de nais-injiserte variablene ved initialisering.
         // Dummy-verdiene lar testene åpne begge konfigene uten å kjøre i Nais; NAIS_CLUSTER_NAME holdes uendret slik at Configuration fortsatt delegerer til LocalConfig.

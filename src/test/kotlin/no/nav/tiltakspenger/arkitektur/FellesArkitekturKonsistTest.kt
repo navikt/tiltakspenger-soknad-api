@@ -18,8 +18,10 @@ import no.nav.tiltakspenger.libs.konsist.IngenLocalDateTimeNow
 import no.nav.tiltakspenger.libs.konsist.IngenLokaleJacksonMappere
 import no.nav.tiltakspenger.libs.konsist.IngenMuterbareTestfelter
 import no.nav.tiltakspenger.libs.konsist.IngenNowUtenClock
+import no.nav.tiltakspenger.libs.konsist.IsolertDatabasetestKonvensjon
 import no.nav.tiltakspenger.libs.konsist.JsonbSkriving
 import no.nav.tiltakspenger.libs.konsist.LoggmaskertDeklarererToString
+import no.nav.tiltakspenger.libs.konsist.Testparallellitet
 import no.nav.tiltakspenger.libs.konsist.TilstandsfulleTyperBareIKlasser
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -188,6 +190,21 @@ class FellesArkitekturKonsistTest {
     @Test
     fun `ingen backticks rundt navn uten mellomrom`() {
         IngenBackticksUtenMellomrom.assert(Konsist.scopeFromProject())
+    }
+
+    @Test
+    fun `testparallellitet er slått på og likt konfigurert i byggfila og junit-platform-properties`() {
+        Testparallellitet.assert(
+            repoRot(),
+            ekstraInnstillinger = mapOf("junit.jupiter.testinstance.lifecycle.default" to "per_class"),
+        )
+    }
+
+    @Test
+    fun `tester med runIsolated har IsolatedDatabaseTest-annotasjon og begrunnelse`() {
+        val tester = Konsist.scopeFromTest()
+        IsolertDatabasetestKonvensjon.assertRunIsolatedHarAnnotasjon(tester)
+        IsolertDatabasetestKonvensjon.assertRunIsolatedHarBegrunnelse(tester)
     }
 
     /** Enmodul-repo: testens arbeidskatalog er repo-rota. */

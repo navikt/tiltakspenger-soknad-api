@@ -1,10 +1,8 @@
 package no.nav.tiltakspenger.soknad.api.pdl
 
-import io.mockk.mockkClass
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.EndringsMetadata
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.FolkeregisterMetadata
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.ForelderBarnRelasjon
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.ForelderBarnRelasjonRolle
 import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.BarnDTO
@@ -20,12 +18,12 @@ import kotlin.test.assertTrue
 class PersonTest {
     private val dagensDato = LocalDate.now(fixedClock)
 
-    private fun mockForelderBarnRelasjon(id: String?, rolle: ForelderBarnRelasjonRolle): ForelderBarnRelasjon {
+    private fun lagForelderBarnRelasjon(id: String?, rolle: ForelderBarnRelasjonRolle): ForelderBarnRelasjon {
         return ForelderBarnRelasjon(
             relatertPersonsIdent = id,
             relatertPersonsRolle = rolle,
-            metadata = mockkClass(EndringsMetadata::class),
-            folkeregistermetadata = mockkClass(FolkeregisterMetadata::class),
+            metadata = EndringsMetadata(endringer = emptyList(), master = "FREG"),
+            folkeregistermetadata = null,
         )
     }
 
@@ -59,13 +57,13 @@ class PersonTest {
 
     private val testpersonMedRelasjoner = mockPerson(
         forelderBarnRelasjon = listOf(
-            mockForelderBarnRelasjon(id = "1", rolle = ForelderBarnRelasjonRolle.BARN),
-            mockForelderBarnRelasjon(id = "1", rolle = ForelderBarnRelasjonRolle.BARN),
-            mockForelderBarnRelasjon(id = null, rolle = ForelderBarnRelasjonRolle.BARN),
-            mockForelderBarnRelasjon(id = "2", rolle = ForelderBarnRelasjonRolle.BARN),
-            mockForelderBarnRelasjon(id = "3", rolle = ForelderBarnRelasjonRolle.MOR),
-            mockForelderBarnRelasjon(id = "4", rolle = ForelderBarnRelasjonRolle.FAR),
-            mockForelderBarnRelasjon(id = "5", rolle = ForelderBarnRelasjonRolle.MEDMOR),
+            lagForelderBarnRelasjon(id = "1", rolle = ForelderBarnRelasjonRolle.BARN),
+            lagForelderBarnRelasjon(id = "1", rolle = ForelderBarnRelasjonRolle.BARN),
+            lagForelderBarnRelasjon(id = null, rolle = ForelderBarnRelasjonRolle.BARN),
+            lagForelderBarnRelasjon(id = "2", rolle = ForelderBarnRelasjonRolle.BARN),
+            lagForelderBarnRelasjon(id = "3", rolle = ForelderBarnRelasjonRolle.MOR),
+            lagForelderBarnRelasjon(id = "4", rolle = ForelderBarnRelasjonRolle.FAR),
+            lagForelderBarnRelasjon(id = "5", rolle = ForelderBarnRelasjonRolle.MEDMOR),
         ),
     )
 

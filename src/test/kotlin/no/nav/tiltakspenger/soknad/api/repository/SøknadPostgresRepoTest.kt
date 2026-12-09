@@ -41,13 +41,13 @@ import javax.sql.DataSource
 
 class SøknadPostgresRepoTest {
     private fun withCleanDb(test: (SøknadPostgresRepo) -> Unit) {
-        testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
+        testDatabaseManager.withMigratedDb { dataSource ->
             test(SøknadPostgresRepo(dataSource))
         }
     }
 
     private fun withCleanDbAndDataSource(test: (SøknadPostgresRepo, DataSource) -> Unit) {
-        testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
+        testDatabaseManager.withMigratedDb { dataSource ->
             test(SøknadPostgresRepo(dataSource), dataSource)
         }
     }

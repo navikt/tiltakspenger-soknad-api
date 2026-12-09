@@ -7,10 +7,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.coEvery
-import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
-import no.nav.tiltakspenger.libs.common.AccessToken
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.getOrFail
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
@@ -18,7 +15,7 @@ import no.nav.tiltakspenger.libs.common.withWireMockServer
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.HttpTransport
-import no.nav.tiltakspenger.libs.texas.client.TexasHttpClient
+import no.nav.tiltakspenger.libs.texas.client.TexasClientFake
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import no.nav.tiltakspenger.soknad.api.testutils.testTokenProvider
 import org.junit.jupiter.api.Test
@@ -28,17 +25,12 @@ class PdlClientTest {
     private val fødselsnummer = nyttTestFødselsnummer()
     private val barnFødselsnummer = nyttTestFødselsnummer()
 
-    // TexasHttpClient er en final klasse som ikke kan byttes ut i libs, så OBO-vekslingen mockes; selve HTTP-kallet går gjennom den ekte pipelinen.
-    private fun texasClient() = mockk<TexasHttpClient>().also {
-        coEvery { it.exchangeToken(any(), any(), any()) } returns AccessToken("obo-token", fixedClock.instant().plusSeconds(3600))
-    }
-
     private fun klient(endepunkt: String, transport: HttpTransport? = null) = if (transport == null) {
         PdlClient(
             endepunkt = endepunkt,
             clock = fixedClock,
             pdlScope = "scope",
-            texasClient = texasClient(),
+            texasClient = TexasClientFake(fixedClock),
             authTokenProvider = testTokenProvider,
         )
     } else {
@@ -46,7 +38,7 @@ class PdlClientTest {
             endepunkt = endepunkt,
             clock = fixedClock,
             pdlScope = "scope",
-            texasClient = texasClient(),
+            texasClient = TexasClientFake(fixedClock),
             authTokenProvider = testTokenProvider,
             transport = transport,
         )
@@ -79,7 +71,7 @@ class PdlClientTest {
         val kall = transport.mottatteKall.single()
         kall.metode shouldBe "POST"
         kall.uri.toString() shouldBe "http://pdl/graphql"
-        kall.request.headers().firstValue("Authorization").get() shouldBe "Bearer obo-token"
+        kall.request.headers().firstValue("Authorization").get() shouldBe "Bearer vekslet-token-for-scope"
         kall.request.headers().firstValue("Tema").get() shouldBe "IND"
         kall.request.headers().firstValue("behandlingsnummer").get() shouldBe "B470"
         kall.bodyTekst shouldContain fødselsnummer

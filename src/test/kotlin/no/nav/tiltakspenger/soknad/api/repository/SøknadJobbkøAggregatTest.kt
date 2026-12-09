@@ -4,13 +4,13 @@ import io.kotest.matchers.shouldBe
 import no.nav.tiltakspenger.libs.common.JournalpostId
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.nå
+import no.nav.tiltakspenger.soknad.api.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.soknad.api.db.testDatabaseManager
 import no.nav.tiltakspenger.soknad.api.soknad.MottattSøknad
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadPostgresRepo
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.util.genererMottattSøknadForTest
 import org.junit.jupiter.api.Test
-import javax.sql.DataSource
 
 /**
  * Dekker køspørringene til de tre jobbene mot ekte Postgres.
@@ -19,12 +19,6 @@ import javax.sql.DataSource
  */
 class SøknadJobbkøAggregatTest {
     private val start = nå(fixedClock)
-
-    private fun withCleanDb(test: (SøknadPostgresRepo, DataSource) -> Unit) {
-        testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
-            test(SøknadPostgresRepo(dataSource), dataSource)
-        }
-    }
 
     private fun lagSøknad(nummer: Long, saksnummer: String? = "12345") =
         genererMottattSøknadForTest(opprettet = start.plusMinutes(nummer), saksnummer = saksnummer, vedlegg = emptyList())
@@ -35,8 +29,11 @@ class SøknadJobbkøAggregatTest {
         journalpostId = JournalpostId("123"),
     )
 
+    // Aggregert spørring på tvers av saker.
     @Test
-    fun `saksnummerkøen gir de 100 eldste søknadene uten saksnummer`() = withCleanDb { søknadRepo, dataSource ->
+    @IsolatedDatabaseTest
+    fun `saksnummerkøen gir de 100 eldste søknadene uten saksnummer`() = testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
+        val søknadRepo = SøknadPostgresRepo(dataSource)
         val iKøen = (1L..101L).map { lagSøknad(it, saksnummer = null) }
         // Lagres i omvendt rekkefølge, slik at sorteringen må komme fra spørringen.
         iKøen.reversed().forEach { søknadRepo.lagre(it) }
@@ -48,8 +45,11 @@ class SøknadJobbkøAggregatTest {
         søknadRepo.hentIderUtenSaksnummer() shouldBe iKøen.take(100).map(MottattSøknad::id)
     }
 
+    // Aggregert spørring på tvers av saker.
     @Test
-    fun `journalføringskøen gir de 100 eldste søknadene som er klare for journalføring`() = withCleanDb { søknadRepo, dataSource ->
+    @IsolatedDatabaseTest
+    fun `journalføringskøen gir de 100 eldste søknadene som er klare for journalføring`() = testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
+        val søknadRepo = SøknadPostgresRepo(dataSource)
         val iKøen = (1L..101L).map { lagSøknad(it) }
         iKøen.reversed().forEach { søknadRepo.lagre(it) }
         val arenasøknad = lagSøknad(0, saksnummer = null)
@@ -61,8 +61,11 @@ class SøknadJobbkøAggregatTest {
         søknadRepo.hentIderTilJournalføring() shouldBe iKøen.take(100).map(MottattSøknad::id)
     }
 
+    // Aggregert spørring på tvers av saker.
     @Test
-    fun `sendekøen gir de 100 eldste journalførte søknadene som ikke er sendt`() = withCleanDb { søknadRepo, dataSource ->
+    @IsolatedDatabaseTest
+    fun `sendekøen gir de 100 eldste journalførte søknadene som ikke er sendt`() = testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
+        val søknadRepo = SøknadPostgresRepo(dataSource)
         val iKøen = (1L..101L).map { lagSøknad(it).journalført() }
         iKøen.reversed().forEach { søknadRepo.lagre(it) }
         søknadRepo.lagre(lagSøknad(0))
