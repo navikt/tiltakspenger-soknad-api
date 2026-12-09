@@ -2,16 +2,15 @@ package no.nav.tiltakspenger.soknad.api.pdl.routes
 
 import arrow.core.getOrElse
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
 import io.ktor.server.plugins.callid.callId
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import no.nav.tiltakspenger.libs.common.CorrelationId
+import no.nav.tiltakspenger.libs.ktor.common.respond500InternalServerError
 import no.nav.tiltakspenger.libs.texas.TexasPrincipalExternalUser
 import no.nav.tiltakspenger.soknad.api.PERSONALIA_PATH
 import no.nav.tiltakspenger.soknad.api.metrics.MetricsCollector
@@ -22,7 +21,7 @@ import no.nav.tiltakspenger.soknad.api.tiltak.TiltakService
 
 private suspend fun ApplicationCall.serverFeil(metricsCollector: MetricsCollector) {
     metricsCollector.antallFeilVedHentPersonaliaCounter.increment()
-    respondText(status = HttpStatusCode.InternalServerError, text = "Internal Server Error")
+    respond500InternalServerError(melding = "Noe gikk galt på serversiden.", kode = "server_feil")
 }
 
 /**

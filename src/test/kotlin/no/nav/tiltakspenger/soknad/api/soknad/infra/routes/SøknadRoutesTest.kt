@@ -22,7 +22,9 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.writeFully
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
+import no.nav.tiltakspenger.libs.json.deserialize
 import no.nav.tiltakspenger.libs.json.objectMapper
+import no.nav.tiltakspenger.libs.ktor.common.ErrorJson
 import no.nav.tiltakspenger.soknad.api.SØKNAD_PATH
 import no.nav.tiltakspenger.soknad.api.antivirus.AvKlient
 import no.nav.tiltakspenger.soknad.api.antivirus.AvService
@@ -159,7 +161,10 @@ class SøknadRoutesTest {
             val response = postSøknad(token, vedlegg = listOf(forStortVedlegg), vedleggsnavn = listOf("sykmelding-ola-nordmann.pdf"))
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "1 av vedleggene er større enn maksgrensen på $MAKS_FILSTØRRELSE_BYTES bytes."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "1 av vedleggene er større enn maksgrensen på $MAKS_FILSTØRRELSE_BYTES bytes.",
+                kode = "ugyldige_vedlegg",
+            )
             response.bodyAsText() shouldNotContain "ola-nordmann"
             tac.søknadRoutesLogger.logglinjer.forEach { it.melding.orEmpty() shouldNotContain "ola-nordmann" }
             tac.clamAvTransport.mottatteKall shouldBe emptyList()
@@ -176,7 +181,10 @@ class SøknadRoutesTest {
             val response = postSøknad(token, vedlegg = listOf("%PDF-1.4\nikke en ekte pdf".toByteArray()))
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "Et av vedleggene er ikke en lesbar PDF-fil."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Et av vedleggene er ikke en lesbar PDF-fil.",
+                kode = "ugyldige_vedlegg",
+            )
             tac.clamAvTransport.mottatteKall shouldBe emptyList()
             tac.søknadRepo.alle shouldBe emptyList()
             tac.metricsCollector.antallUgyldigeSøknaderCounter.count() shouldBe 1.0
@@ -197,7 +205,13 @@ class SøknadRoutesTest {
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
             tac.clamAvTransport.leggIKøJson("""[{"filename":"0","result":"FOUND"}]""")
 
-            postSøknad(token, vedlegg = listOf(enkelPdf())).status shouldBe HttpStatusCode.BadRequest
+            val response = postSøknad(token, vedlegg = listOf(enkelPdf()))
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Vedlegget inneholder skadevare.",
+                kode = "skadevare_funnet",
+            )
 
             tac.søknadRepo.alle shouldBe emptyList()
         }
@@ -293,7 +307,10 @@ class SøknadRoutesTest {
             val response = postSøknad(token, søknadJson = null)
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "Forespørselen mangler søknaden."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Forespørselen mangler søknaden.",
+                kode = "mangler_søknad",
+            )
             tac.metricsCollector.antallUgyldigeSøknaderCounter.count() shouldBe 1.0
             tac.metricsCollector.antallFeiledeInnsendingerCounter.count() shouldBe 0.0
         }
@@ -307,7 +324,10 @@ class SøknadRoutesTest {
             val response = postSøknad(token, søknadJson = null, ukjentFormItem = true)
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "Forespørselen inneholder et ukjent skjemafelt."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Forespørselen inneholder et ukjent skjemafelt.",
+                kode = "ukjent_skjemafelt",
+            )
             tac.metricsCollector.antallFeiledeInnsendingerCounter.count() shouldBe 0.0
         }
     }
@@ -332,7 +352,9 @@ class SøknadRoutesTest {
             val response = postSøknad(token, søknadJson = ugyldig.toJsonString())
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText().lines().first() shouldBe "Perioden på tiltaket er ugyldig. Fra-dato må være tidligere enn, eller lik, til-dato."
+            val feil = deserialize<ErrorJson>(response.bodyAsText())
+            feil.kode shouldBe "ugyldig_søknad"
+            feil.melding.lines().first() shouldBe "Perioden på tiltaket er ugyldig. Fra-dato må være tidligere enn, eller lik, til-dato."
             tac.metricsCollector.antallFeiledeInnsendingerCounter.count() shouldBe 0.0
         }
     }
@@ -457,7 +479,10 @@ class SøknadRoutesTest {
             val response = postSøknad(token, søknadJson = "{ikke json")
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "Kunne ikke lese søknaden."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Kunne ikke lese søknaden.",
+                kode = "kunne_ikke_lese_søknad",
+            )
             tac.søknadRepo.alle shouldBe emptyList()
             tac.metricsCollector.antallFeiledeInnsendingerCounter.count() shouldBe 0.0
         }
@@ -490,7 +515,10 @@ class SøknadRoutesTest {
             val response = postSøknad(token, vedlegg = listOf("ikke en pdf".toByteArray()))
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "Vedleggstypen støttes ikke."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Vedleggstypen støttes ikke.",
+                kode = "vedleggstype_ikke_støttet",
+            )
             tac.clamAvTransport.mottatteKall shouldBe emptyList()
             tac.søknadRepo.alle shouldBe emptyList()
             tac.metricsCollector.antallUgyldigeSøknaderCounter.count() shouldBe 1.0
@@ -549,7 +577,10 @@ class SøknadRoutesTest {
             val response = postSøknad(token, søknadJson = json.toString())
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "Kunne ikke lese søknaden."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Kunne ikke lese søknaden.",
+                kode = "kunne_ikke_lese_søknad",
+            )
             tac.metricsCollector.antallFeiledeInnsendingerCounter.count() shouldBe 0.0
             tac.søknadRoutesLogger.linjerPå(Level.WARN).single().melding.orEmpty() shouldContain tac.sikkerlogg.seSikkerlogg
             tac.søknadRoutesLogger.logglinjer.forEach { linje ->
@@ -594,7 +625,10 @@ class SøknadRoutesTest {
             }
 
             response.status shouldBe HttpStatusCode.BadRequest
-            response.bodyAsText() shouldBe "Søknaden må sendes som multipart/form-data."
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Søknaden må sendes som multipart/form-data.",
+                kode = "ikke_multipart",
+            )
             tac.metricsCollector.antallUgyldigeSøknaderCounter.count() shouldBe 1.0
             tac.metricsCollector.antallFeiledeInnsendingerCounter.count() shouldBe 0.0
         }
@@ -611,6 +645,10 @@ class SøknadRoutesTest {
             }
 
             response.status shouldBe HttpStatusCode.PayloadTooLarge
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Forespørselen er for stor.",
+                kode = "for_stor_forespørsel",
+            )
             tac.clamAvTransport.mottatteKall shouldBe emptyList()
             tac.søknadRepo.alle shouldBe emptyList()
             tac.metricsCollector.antallUgyldigeSøknaderCounter.count() shouldBe 0.0

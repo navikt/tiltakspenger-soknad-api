@@ -11,6 +11,9 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import no.nav.tiltakspenger.libs.common.SøknadId
 import no.nav.tiltakspenger.libs.json.deserialize
+import no.nav.tiltakspenger.libs.ktor.common.respond400BadRequest
+import no.nav.tiltakspenger.libs.ktor.common.respond403Forbidden
+import no.nav.tiltakspenger.libs.ktor.common.respond404NotFound
 import no.nav.tiltakspenger.libs.texas.TexasPrincipalInternal
 import no.nav.tiltakspenger.libs.texas.isSystembruker
 import no.nav.tiltakspenger.soknad.api.SAKSBEHANDLING_PATH
@@ -38,20 +41,20 @@ fun Route.behandlingsutfallRoutes(
         val principal = call.principal<TexasPrincipalInternal>() ?: throw IllegalStateException("Mangler principal")
         if (!isSystembruker(principal.claims)) {
             log.warn { "Avviste behandlingsutfall fra et token som ikke er et systemtoken. azp_name: ${principal.claims["azp_name"]}." }
-            call.respond(HttpStatusCode.Forbidden)
+            call.respond403Forbidden(melding = "Krever systemtoken.", kode = "krever_systemtoken")
             return@post
         }
         val (søknadId, behandlingsutfall) = Either.catch {
             deserialize<BehandlingsutfallRequest>(call.receiveText()).tilDomene()
         }.getOrElse {
             log.warn(it) { "Kunne ikke tolke behandlingsutfall fra saksbehandling-api." }
-            call.respond(HttpStatusCode.BadRequest, "Kunne ikke tolke behandlingsutfallet")
+            call.respond400BadRequest(melding = "Kunne ikke tolke behandlingsutfallet.", kode = "ugyldig_behandlingsutfall")
             return@post
         }
         behandlingsutfallService.lagreBehandlingsutfall(søknadId, behandlingsutfall).fold(
             {
                 when (it) {
-                    SøknadFinnesIkke -> call.respond(HttpStatusCode.NotFound, "Fant ikke søknad $søknadId")
+                    SøknadFinnesIkke -> call.respond404NotFound(melding = "Fant ikke søknad $søknadId.", kode = "søknad_ikke_funnet")
                 }
             },
             { call.respond(HttpStatusCode.NoContent) },

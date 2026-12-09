@@ -7,6 +7,8 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import no.nav.tiltakspenger.libs.json.deserialize
+import no.nav.tiltakspenger.libs.ktor.common.ErrorJson
 import no.nav.tiltakspenger.soknad.api.PERSONALIA_PATH
 import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.BarnListeDTO
 import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.PersonDTO
@@ -141,6 +143,10 @@ class PdlRoutesTest {
             val response = jsonKlient().get(PERSONALIA_PATH) { header("Authorization", "Bearer $token") }
 
             response.status shouldBe HttpStatusCode.InternalServerError
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Noe gikk galt på serversiden.",
+                kode = "server_feil",
+            )
         }
     }
 

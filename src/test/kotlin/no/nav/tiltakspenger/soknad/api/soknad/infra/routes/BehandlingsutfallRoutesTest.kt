@@ -1,8 +1,11 @@
 package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
 import io.kotest.matchers.shouldBe
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import no.nav.tiltakspenger.libs.common.SøknadId
+import no.nav.tiltakspenger.libs.json.deserialize
+import no.nav.tiltakspenger.libs.ktor.common.ErrorJson
 import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsresultat
 import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsutfall
 import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
@@ -79,10 +82,17 @@ class BehandlingsutfallRoutesTest {
     @Test
     fun `utfall for en søknad vi ikke har gir 404`() {
         medTestApplikasjon { tac ->
-            postBehandlingsutfall(
+            val ukjentId = SøknadId.random()
+            val response = postBehandlingsutfall(
                 token = tac.texasClient.leggTilAzureToken(),
-                body = behandlingsutfallJson(søknadId = SøknadId.random()),
-            ).status shouldBe HttpStatusCode.NotFound
+                body = behandlingsutfallJson(søknadId = ukjentId),
+            )
+
+            response.status shouldBe HttpStatusCode.NotFound
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Fant ikke søknad $ukjentId.",
+                kode = "søknad_ikke_funnet",
+            )
         }
     }
 
@@ -91,7 +101,12 @@ class BehandlingsutfallRoutesTest {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilAzureToken()
 
-            postBehandlingsutfall(token, body = behandlingsutfallJson(søknadId = SøknadId.random(), utfall = "UKJENT")).status shouldBe HttpStatusCode.BadRequest
+            val første = postBehandlingsutfall(token, body = behandlingsutfallJson(søknadId = SøknadId.random(), utfall = "UKJENT"))
+            første.status shouldBe HttpStatusCode.BadRequest
+            deserialize<ErrorJson>(første.bodyAsText()) shouldBe ErrorJson(
+                melding = "Kunne ikke tolke behandlingsutfallet.",
+                kode = "ugyldig_behandlingsutfall",
+            )
             postBehandlingsutfall(token, body = """{"søknadId":"ikke-en-id"}""").status shouldBe HttpStatusCode.BadRequest
             postBehandlingsutfall(token, body = behandlingsutfallJson(søknadId = SøknadId.random(), utfall = "AVBRUTT", vedtakId = "vedtak_1")).status shouldBe HttpStatusCode.BadRequest
             postBehandlingsutfall(token, body = behandlingsutfallJson(søknadId = SøknadId.random(), utfall = "INNVILGELSE", vedtakId = null)).status shouldBe HttpStatusCode.BadRequest
@@ -105,7 +120,12 @@ class BehandlingsutfallRoutesTest {
 
             postBehandlingsutfall(token = null, body = body).status shouldBe HttpStatusCode.Unauthorized
             postBehandlingsutfall(token = tac.texasClient.leggTilBrukertoken(nyttTestFødselsnummer()), body = body).status shouldBe HttpStatusCode.Unauthorized
-            postBehandlingsutfall(token = tac.texasClient.leggTilAzureToken(erSystembruker = false), body = body).status shouldBe HttpStatusCode.Forbidden
+            val ansattRespons = postBehandlingsutfall(token = tac.texasClient.leggTilAzureToken(erSystembruker = false), body = body)
+            ansattRespons.status shouldBe HttpStatusCode.Forbidden
+            deserialize<ErrorJson>(ansattRespons.bodyAsText()) shouldBe ErrorJson(
+                melding = "Krever systemtoken.",
+                kode = "krever_systemtoken",
+            )
         }
     }
 }

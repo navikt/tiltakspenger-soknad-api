@@ -1,5 +1,6 @@
 package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
+import no.nav.tiltakspenger.libs.ktor.common.ErrorJsonBase
 import java.time.LocalDateTime
 
 data class SøknadResponse(
@@ -12,7 +13,7 @@ data class SøknadResponse(
  */
 data class SøknadUtenEndringerResponse(
     val mottatt: LocalDateTime,
-) {
-    val kode: String = "SØKNAD_UTEN_ENDRINGER"
-    val melding: String = "Søknaden har de samme svarene som en søknad vi allerede har mottatt for denne tiltaksdeltakelsen og perioden, og som ikke er ferdig behandlet."
+) : ErrorJsonBase {
+    override val kode: String = "SØKNAD_UTEN_ENDRINGER"
+    override val melding: String = "Søknaden har de samme svarene som en søknad vi allerede har mottatt for denne tiltaksdeltakelsen og perioden, og som ikke er ferdig behandlet."
 }

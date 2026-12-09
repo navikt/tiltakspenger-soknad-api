@@ -1,23 +1,29 @@
 package no.nav.tiltakspenger.soknad.api
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.jackson3.JacksonConverter
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.authentication
 import io.ktor.server.metrics.micrometer.MicrometerMetrics
+import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.plugins.callid.CallId
 import io.ktor.server.plugins.callid.callId
 import io.ktor.server.plugins.callid.callIdMdc
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.routing.routing
 import no.nav.tiltakspenger.libs.json.objectMapper
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Readiness
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.healthRoutes
+import no.nav.tiltakspenger.libs.ktor.common.respond500InternalServerError
+import no.nav.tiltakspenger.libs.ktor.common.respondError
 import no.nav.tiltakspenger.libs.texas.IdentityProvider
 import no.nav.tiltakspenger.libs.texas.TexasAuthenticationProvider
 import no.nav.tiltakspenger.soknad.api.metrics.metricRoutes
@@ -26,6 +32,7 @@ import no.nav.tiltakspenger.soknad.api.soknad.infra.routes.behandlingsutfallRout
 import no.nav.tiltakspenger.soknad.api.soknad.infra.routes.søknadRoutes
 import no.nav.tiltakspenger.soknad.api.tiltak.tiltakRoutes
 import java.util.UUID.randomUUID
+import kotlin.coroutines.cancellation.CancellationException
 
 fun Application.ktorSetup(
     context: ApplicationContext,
@@ -33,6 +40,7 @@ fun Application.ktorSetup(
 ) {
     installCallLogging()
     installJacksonFeature()
+    installStatusPages()
     installMetrikker(context)
 
     setupRouting(context, readiness)
@@ -106,6 +114,26 @@ fun Application.installMetrikker(context: ApplicationContext) {
 fun Application.installJacksonFeature() {
     install(ContentNegotiation) {
         register(ContentType.Application.Json, JacksonConverter(objectMapper))
+    }
+}
+
+fun Application.installStatusPages() {
+    val log = KotlinLogging.logger { }
+    install(StatusPages) {
+        exception<CancellationException> { _, cause ->
+            throw cause
+        }
+        exception<PayloadTooLargeException> { call, _ ->
+            call.respondError(
+                status = HttpStatusCode.PayloadTooLarge,
+                melding = "Forespørselen er for stor.",
+                kode = "for_stor_forespørsel",
+            )
+        }
+        exception<Throwable> { call, cause ->
+            log.error(cause) { "Uhåndtert feil i ${call.request.httpMethod.value} ${call.request.path()}" }
+            call.respond500InternalServerError(melding = "Noe gikk galt på serversiden.", kode = "server_feil")
+        }
     }
 }
 

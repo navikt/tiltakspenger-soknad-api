@@ -5,7 +5,6 @@ import arrow.core.getOrElse
 import arrow.core.raise.either
 import arrow.core.toNonEmptyListOrNull
 import io.github.oshai.kotlinlogging.KLogger
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.MultiPartData
 import io.ktor.server.auth.principal
@@ -13,11 +12,14 @@ import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.bodylimit.RequestBodyLimit
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import no.nav.tiltakspenger.libs.common.nå
+import no.nav.tiltakspenger.libs.ktor.common.respond400BadRequest
+import no.nav.tiltakspenger.libs.ktor.common.respond409Conflict
+import no.nav.tiltakspenger.libs.ktor.common.respond500InternalServerError
+import no.nav.tiltakspenger.libs.ktor.common.respondError
 import no.nav.tiltakspenger.libs.logging.Sikkerlogg
 import no.nav.tiltakspenger.libs.texas.TexasPrincipalExternalUser
 import no.nav.tiltakspenger.soknad.api.SØKNAD_PATH
@@ -73,10 +75,10 @@ fun Route.søknadRoutes(
                     }
                     metricsCollector.antallUgyldigeSøknaderCounter.increment()
                     requestTimer.stop(metricsCollector.søknadsmottakLatency)
-                    return@post call.respondText(
-                        text = begrunnelse,
-                        contentType = ContentType.Text.Plain,
+                    return@post call.respondError(
                         status = ugyldigSøknad.httpStatus(),
+                        melding = begrunnelse,
+                        kode = ugyldigSøknad.kode(),
                     )
                 }
                 // Sjekkes før virussjekken, slik at vi ikke sender vedlegg vi uansett avviser videre til ClamAV.
@@ -87,10 +89,9 @@ fun Route.søknadRoutes(
                     log.warn { "Avviste søknad med ugyldige vedlegg: ${begrunnelser.joinToString(" ")}" }
                     metricsCollector.antallUgyldigeSøknaderCounter.increment()
                     requestTimer.stop(metricsCollector.søknadsmottakLatency)
-                    return@post call.respondText(
-                        text = begrunnelser.joinToString("\n"),
-                        contentType = ContentType.Text.Plain,
-                        status = HttpStatusCode.BadRequest,
+                    return@post call.respond400BadRequest(
+                        melding = begrunnelser.joinToString("\n"),
+                        kode = "ugyldige_vedlegg",
                     )
                 }
                 vedlegg.toNonEmptyListOrNull()?.let { vedleggSomSkalSkannes ->
@@ -103,16 +104,14 @@ fun Route.søknadRoutes(
                         requestTimer.stop(metricsCollector.søknadsmottakLatency)
                         if (virussjekkFeil is VirussjekkFeil.SkadevareFunnet) {
                             metricsCollector.antallUgyldigeSøknaderCounter.increment()
-                            return@post call.respondText(
-                                text = "Bad Request",
-                                contentType = ContentType.Text.Plain,
-                                status = HttpStatusCode.BadRequest,
+                            return@post call.respond400BadRequest(
+                                melding = "Vedlegget inneholder skadevare.",
+                                kode = "skadevare_funnet",
                             )
                         }
-                        return@post call.respondText(
-                            text = "Internal server error",
-                            contentType = ContentType.Text.Plain,
-                            status = HttpStatusCode.InternalServerError,
+                        return@post call.respond500InternalServerError(
+                            melding = "Noe gikk galt på serversiden.",
+                            kode = "server_feil",
                         )
                     }
                 }
@@ -133,18 +132,16 @@ fun Route.søknadRoutes(
                             is KunneIkkeMottaNySøknad.IngenEndringer -> {
                                 // Brukerfeil, ikke driftsfeil: telles for seg, så «Mottak av søknad har feilet» ikke fyrer.
                                 metricsCollector.antallSøknaderUtenEndringerCounter.increment()
-                                call.respond(
-                                    status = HttpStatusCode.Conflict,
-                                    message = SøknadUtenEndringerResponse(mottatt = feil.tidligereSøknad.mottatt),
+                                call.respond409Conflict(
+                                    SøknadUtenEndringerResponse(mottatt = feil.tidligereSøknad.mottatt),
                                 )
                             }
 
                             KunneIkkeMottaNySøknad.KunneIkkeLagreSøknad -> {
                                 metricsCollector.antallFeiledeInnsendingerCounter.increment()
-                                call.respondText(
-                                    text = "Internal server error",
-                                    contentType = ContentType.Text.Plain,
-                                    status = HttpStatusCode.InternalServerError,
+                                call.respond500InternalServerError(
+                                    melding = "Noe gikk galt på serversiden.",
+                                    kode = "server_feil",
                                 )
                             }
                         }
@@ -169,14 +166,23 @@ fun Route.søknadRoutes(
                 log.error(exception) { "Uventet feil ved mottak av søknad" }
                 metricsCollector.antallFeiledeInnsendingerCounter.increment()
                 requestTimer.stop(metricsCollector.søknadsmottakLatency)
-                call.respondText(
-                    text = "Internal server error",
-                    contentType = ContentType.Text.Plain,
-                    status = HttpStatusCode.InternalServerError,
+                call.respond500InternalServerError(
+                    melding = "Noe gikk galt på serversiden.",
+                    kode = "server_feil",
                 )
             }
         }
     }.also { log.info { "satt opp endepunkt /soknad" } }
+}
+
+private fun UgyldigSøknad.kode(): String = when (this) {
+    UgyldigSøknad.IkkeMultipart -> "ikke_multipart"
+    UgyldigSøknad.ManglerSøknad -> "mangler_søknad"
+    UgyldigSøknad.UkjentSkjemafelt -> "ukjent_skjemafelt"
+    is UgyldigSøknad.KunneIkkeLeseSøknad -> "kunne_ikke_lese_søknad"
+    is UgyldigSøknad.ValideringFeilet -> "ugyldig_søknad"
+    UgyldigSøknad.VedleggstypeIkkeStøttet -> "vedleggstype_ikke_støttet"
+    UgyldigSøknad.ForStorForespørsel -> "for_stor_forespørsel"
 }
 
 private fun UgyldigSøknad.begrunnelse(): String = when (this) {
