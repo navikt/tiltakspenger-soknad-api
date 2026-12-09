@@ -473,7 +473,7 @@ class TiltakRoutesTest {
     fun `get på tiltak-endepunkt svarer 500 når pdl-kallet feiler`() {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
-            tac.pdlTransport.leggIKøKast(IOException("pdl er nede"))
+            tac.pdlTransport.leggIKøException(IOException("pdl er nede"))
 
             val response = jsonKlient().get(TILTAK_PATH) { header("Authorization", "Bearer $token") }
 

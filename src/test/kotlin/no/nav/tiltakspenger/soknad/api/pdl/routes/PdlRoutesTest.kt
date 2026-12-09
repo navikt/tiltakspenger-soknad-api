@@ -138,7 +138,7 @@ class PdlRoutesTest {
     fun `get på personalia-endepunkt svarer 500 når pdl-kallet feiler`() {
         medTestApplikasjon { tac ->
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
-            tac.pdlTransport.leggIKøKast(IOException("pdl er nede"))
+            tac.pdlTransport.leggIKøException(IOException("pdl er nede"))
 
             val response = jsonKlient().get(PERSONALIA_PATH) { header("Authorization", "Bearer $token") }
 
@@ -317,7 +317,7 @@ class PdlRoutesTest {
             val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
             tac.pdlIdentTransport.leggIKøJson(pdlIdenterRespons(testFødselsnummer))
             tac.tiltakshistorikkTransport.leggIKøJson(tiltakshistorikkRespons(kometDeltakelse(fnr = testFødselsnummer)))
-            tac.pdlTransport.leggIKøKast(IOException("pdl er nede"))
+            tac.pdlTransport.leggIKøException(IOException("pdl er nede"))
 
             val response = jsonKlient().get("$PERSONALIA_PATH/barn") { header("Authorization", "Bearer $token") }
 
@@ -332,7 +332,7 @@ class PdlRoutesTest {
             tac.pdlIdentTransport.leggIKøJson(pdlIdenterRespons(testFødselsnummer))
             tac.tiltakshistorikkTransport.leggIKøJson(tiltakshistorikkRespons(kometDeltakelse(fnr = testFødselsnummer)))
             tac.pdlTransport.leggIKøJson(søkerRespons(barnIdenter = listOf(barnFødselsnummer)))
-            tac.pdlTransport.leggIKøKast(IOException("pdl er nede"))
+            tac.pdlTransport.leggIKøException(IOException("pdl er nede"))
 
             val response = jsonKlient().get("$PERSONALIA_PATH/barn") { header("Authorization", "Bearer $token") }
 

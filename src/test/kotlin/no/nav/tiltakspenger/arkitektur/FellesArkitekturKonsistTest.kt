@@ -3,16 +3,24 @@ package no.nav.tiltakspenger.arkitektur
 import com.lemonappdev.konsist.api.Konsist
 import no.nav.tiltakspenger.libs.konsist.EnSetningPerLinje
 import no.nav.tiltakspenger.libs.konsist.IngenAndreHttpKlienter
+import no.nav.tiltakspenger.libs.konsist.IngenBackticksUtenMellomrom
 import no.nav.tiltakspenger.libs.konsist.IngenClockDefault
+import no.nav.tiltakspenger.libs.konsist.IngenClockSystem
+import no.nav.tiltakspenger.libs.konsist.IngenGlobalMocking
 import no.nav.tiltakspenger.libs.konsist.IngenHardkodedeFnr
 import no.nav.tiltakspenger.libs.konsist.IngenImportKunForKDoc
 import no.nav.tiltakspenger.libs.konsist.IngenInternalModifier
 import no.nav.tiltakspenger.libs.konsist.IngenJUnit4
+import no.nav.tiltakspenger.libs.konsist.IngenJUnitLivssyklus
 import no.nav.tiltakspenger.libs.konsist.IngenJackson2
 import no.nav.tiltakspenger.libs.konsist.IngenJupiterAsserts
 import no.nav.tiltakspenger.libs.konsist.IngenLocalDateTimeNow
 import no.nav.tiltakspenger.libs.konsist.IngenLokaleJacksonMappere
+import no.nav.tiltakspenger.libs.konsist.IngenMuterbareTestfelter
 import no.nav.tiltakspenger.libs.konsist.IngenNowUtenClock
+import no.nav.tiltakspenger.libs.konsist.JsonbSkriving
+import no.nav.tiltakspenger.libs.konsist.LoggmaskertDeklarererToString
+import no.nav.tiltakspenger.libs.konsist.TilstandsfulleTyperBareIKlasser
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -115,6 +123,71 @@ class FellesArkitekturKonsistTest {
     @Test
     fun `ingen ellevesifrede tall er hardkodet`() {
         IngenHardkodedeFnr.assert(repoRot())
+    }
+
+    @Test
+    fun `loggmaskerte data-klasser deklarerer egen toString`() {
+        LoggmaskertDeklarererToString.assert(Konsist.scopeFromProduction())
+    }
+
+    @Test
+    fun `systemklokka hentes kun ved oppstart`() {
+        IngenClockSystem.assert(
+            Konsist.scopeFromProject(),
+            unntatteFilstier = setOf("Application.kt", "LokalMain.kt"),
+        )
+    }
+
+    /** Komposisjonsrota (`Application.kt` og `Bakgrunnsprosesser.kt`) kobler sammen `ApplicationContext` ved oppstart og unntas derfor. */
+    @Test
+    fun `tilstandsfulle typer lever bare i klasser`() {
+        TilstandsfulleTyperBareIKlasser.assert(
+            Konsist.scopeFromProduction(),
+            unntatteFilstier = setOf("Application.kt", "Bakgrunnsprosesser.kt"),
+        )
+    }
+
+    @Test
+    fun `ingen global mocking i tester`() {
+        IngenGlobalMocking.assert(Konsist.scopeFromTest())
+    }
+
+    @Test
+    fun `ingen JUnit-livssyklus i tester`() {
+        IngenJUnitLivssyklus.assert(Konsist.scopeFromTest())
+    }
+
+    @Test
+    fun `ingen muterbare felter i testklasser`() {
+        IngenMuterbareTestfelter.assert(Konsist.scopeFromTest())
+    }
+
+    /** Hver ekstern klient har én wire-format-test mot WireMock; øvrige klienttester kjører over FakeHttpTransport. */
+    @Test
+    fun `WireMock brukes kun i wire-format-tester`() {
+        no.nav.tiltakspenger.libs.konsist.WireMockKunForWireFormat.assert(
+            Konsist.scopeFromTest(),
+            tillatteFiler = setOf(
+                "ClamAvClientTest.kt",
+                "DokarkivClientTest.kt",
+                "PdfClientTest.kt",
+                "PdlClientTest.kt",
+                "SaksbehandlingApiKlientTest.kt",
+            ),
+        )
+    }
+
+    @Test
+    fun `jsonb-parametre skrives som bar cast uten PGobject`() {
+        val produksjon = Konsist.scopeFromProduction()
+        JsonbSkriving.assertBarCast(produksjon)
+        JsonbSkriving.assertIngenPGobject(produksjon)
+        JsonbSkriving.assertFinnerJsonbParametre(produksjon, minstAntallFiler = 1)
+    }
+
+    @Test
+    fun `ingen backticks rundt navn uten mellomrom`() {
+        IngenBackticksUtenMellomrom.assert(Konsist.scopeFromProject())
     }
 
     /** Enmodul-repo: testens arbeidskatalog er repo-rota. */

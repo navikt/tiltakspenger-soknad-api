@@ -1,6 +1,7 @@
 package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
 import arrow.core.Nel
+import no.nav.tiltakspenger.libs.common.Loggmaskert
 import tools.jackson.core.JacksonException
 
 /**
@@ -14,8 +15,13 @@ sealed interface UgyldigSøknad {
 
     data object UkjentSkjemafelt : UgyldigSøknad
 
-    /** [årsak] kan inneholde personopplysninger fra den rå JSON-en og logges derfor bare til sikkerlogg. */
-    data class KunneIkkeLeseSøknad(val årsak: JacksonException) : UgyldigSøknad {
+    /**
+     * Feil ved parsing av innsendt søknads-JSON.
+     * Maskerer [årsak] i `toString()` fordi Jackson-feilmeldingen kan sitere personopplysninger fra den rå JSON-en og bare hører hjemme i sikkerlogg.
+     */
+    data class KunneIkkeLeseSøknad(val årsak: JacksonException) :
+        UgyldigSøknad,
+        Loggmaskert {
         override fun toString(): String = "KunneIkkeLeseSøknad(årsak=*****)"
     }
 

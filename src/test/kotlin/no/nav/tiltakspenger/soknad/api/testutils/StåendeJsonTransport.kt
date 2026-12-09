@@ -26,4 +26,6 @@ class StåendeJsonTransport(
         headere = mapOf("Content-Type" to listOf("application/json")),
         body = json().toByteArray(),
     )
+
+    override fun close() = Unit
 }

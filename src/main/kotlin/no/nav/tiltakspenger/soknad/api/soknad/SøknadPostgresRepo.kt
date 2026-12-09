@@ -280,7 +280,7 @@ class SøknadPostgresRepo(
                             journalført = :journalfort,
                             fornavn = :fornavn,
                             etternavn = :etternavn,
-                            søknad = to_jsonb(:soknad::jsonb)
+                            søknad = :soknad::jsonb
                         WHERE id = :id
                           AND journalført IS NULL
                           AND saksnummer IS NOT NULL
@@ -403,9 +403,9 @@ class SøknadPostgresRepo(
         ) VALUES (
             :id,
             :versjon,
-            to_jsonb(:soknad::jsonb),
-            to_jsonb(:soknadSpm::jsonb),
-            to_jsonb(:vedlegg::jsonb),
+            :soknad::jsonb,
+            :soknadSpm::jsonb,
+            :vedlegg::jsonb,
             :acr,
             :fnr,
             :fornavn,

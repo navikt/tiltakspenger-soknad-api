@@ -2,6 +2,7 @@ package no.nav.tiltakspenger.soknad.api.saksbehandlingApi
 
 import arrow.core.Either
 import no.nav.tiltakspenger.libs.common.CorrelationId
+import no.nav.tiltakspenger.libs.common.Loggmaskert
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.HttpKlient
@@ -78,10 +79,13 @@ class SaksbehandlingApiKlient(
         ).map { it.body.saksnummer }
 }
 
+/**
+ * Transportobjekt for å slå opp eller opprette sak på et fødselsnummer hos saksbehandling-api.
+ * Maskerer `fnr` i `toString()` fordi fødselsnummer er en personopplysning som ikke skal havne i vanlig logg.
+ */
 data class FnrDTO(
     val fnr: String,
-) {
-    /** [fnr] er PII og skal ikke bli med om noen logger hele objektet. */
+) : Loggmaskert {
     override fun toString() = "FnrDTO(fnr=*****)"
 }
 

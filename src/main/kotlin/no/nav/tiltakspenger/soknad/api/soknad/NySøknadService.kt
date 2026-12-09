@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.flatMap
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.tiltakspenger.libs.logging.Sikkerlogg
+import no.nav.tiltakspenger.libs.logging.maskert
 
 class NySøknadService(
     private val søknadRepo: SøknadRepo,
@@ -18,7 +19,7 @@ class NySøknadService(
         return Either.catch {
             søknadRepo.lagreHvisIkkeDuplikat(søknad)
         }.mapLeft {
-            log.error(it) { "Feil under lagring av søknad. Se sikkerlogg for mer kontekst. Antall vedlegg: ${nySøknadCommand.vedlegg.size}. Innsendingstidspunkt: ${nySøknadCommand.innsendingTidspunkt}" }
+            log.error(it.maskert()) { "Feil under lagring av søknad. Se sikkerlogg for mer kontekst. Antall vedlegg: ${nySøknadCommand.vedlegg.size}. Innsendingstidspunkt: ${nySøknadCommand.innsendingTidspunkt}" }
             Sikkerlogg.error(it) { "Feil under lagring av søknad. Antall vedlegg: ${nySøknadCommand.vedlegg.size}. Innsendingstidspunkt: ${nySøknadCommand.innsendingTidspunkt}. Fnr: ${nySøknadCommand.fnr}. " }
             KunneIkkeMottaNySøknad.KunneIkkeLagreSøknad
         }.flatMap { lagret ->
