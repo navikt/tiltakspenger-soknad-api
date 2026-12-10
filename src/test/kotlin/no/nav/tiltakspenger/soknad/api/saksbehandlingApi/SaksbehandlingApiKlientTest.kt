@@ -5,6 +5,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
@@ -114,7 +115,9 @@ class SaksbehandlingApiKlientTest {
     @Test
     fun `FnrDTO maskerer fnr i toString slik at det ikke lekker til logg`() {
         val fnrVerdi = nyttTestFødselsnummer()
-        FnrDTO(fnrVerdi).toString() shouldBe "FnrDTO(fnr=*****)"
-        FnrDTO(fnrVerdi).toString() shouldNotContain fnrVerdi
+        val dto = FnrDTO(fnrVerdi)
+        dto.toString() shouldBe "FnrDTO(fnr=*****)"
+        dto.toString() shouldNotContain fnrVerdi
+        dto.begrunnelse().shouldNotBeBlank()
     }
 }

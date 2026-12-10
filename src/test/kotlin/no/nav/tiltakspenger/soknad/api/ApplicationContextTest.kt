@@ -61,7 +61,7 @@ class ApplicationContextTest {
     fun `hver avhengighet bygges bare én gang`() {
         val context = context()
 
-        // Klientene holder både HTTP-klient og cache, så en ny instans per oppslag ville vært en reell feil i drift.
+        // Klientene holder på HTTP-klient og tilkoblingspool, så en ny instans per oppslag ville vært en reell feil i drift.
         context.texasClient shouldBeSameInstanceAs context.texasClient
         context.personKlient shouldBeSameInstanceAs context.personKlient
         context.pdlIdentklient shouldBeSameInstanceAs context.pdlIdentklient

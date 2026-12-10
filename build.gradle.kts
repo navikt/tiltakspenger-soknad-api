@@ -10,7 +10,7 @@ val jacksonAnnotationsVersion = "2.22"
 val kotlinxCoroutinesVersion = "1.11.0"
 val micrometerVersion = "1.17.1"
 val pdfboxVersion = "3.0.8"
-val felleslibVersion = "0.0.20261209134632"
+val felleslibVersion = "0.0.20261209171944"
 val flywayVersjon = "13.4.0"
 val testContainersVersion = "2.0.5"
 
@@ -122,9 +122,6 @@ dependencies {
 
     // Apache Tika
     implementation("org.apache.tika:tika-core:4.0.0")
-
-    // Caffeine
-    implementation("com.github.ben-manes.caffeine:caffeine:3.2.4")
 
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     // Ktor-klienten brukes kun av testApplication sin innebygde klient i rute-testene; produksjonskoden går via libs httpklient.

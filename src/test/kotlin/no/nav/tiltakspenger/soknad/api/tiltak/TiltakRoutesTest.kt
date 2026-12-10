@@ -320,7 +320,6 @@ class TiltakRoutesTest {
 
     @Test
     fun `get på tiltak-endepunkt fjerner arrangørnavn for søker med adressebeskyttelse`() {
-        // Én kontekst per gradering: PdlClient cacher søkeroppslaget på fødselsnummer.
         listOf(FORTROLIG, STRENGT_FORTROLIG, STRENGT_FORTROLIG_UTLAND).forEach { gradering ->
             medTestApplikasjon { tac ->
                 val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)

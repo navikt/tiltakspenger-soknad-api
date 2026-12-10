@@ -2,8 +2,8 @@ package no.nav.tiltakspenger.soknad.api.saksbehandlingApi
 
 import arrow.core.Either
 import no.nav.tiltakspenger.libs.common.CorrelationId
-import no.nav.tiltakspenger.libs.common.Loggmaskert
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
+import no.nav.tiltakspenger.libs.common.personopplysning.Personopplysning
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.HttpKlient
 import no.nav.tiltakspenger.libs.httpklient.infra.HttpKlientConfig
@@ -85,7 +85,9 @@ class SaksbehandlingApiKlient(
  */
 data class FnrDTO(
     val fnr: String,
-) : Loggmaskert {
+) : Personopplysning {
+    override fun begrunnelse(): String = "Inneholder fødselsnummer som identifiserer en person entydig."
+
     override fun toString() = "FnrDTO(fnr=*****)"
 }
 

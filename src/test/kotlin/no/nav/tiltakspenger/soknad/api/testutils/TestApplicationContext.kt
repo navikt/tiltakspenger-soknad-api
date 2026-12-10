@@ -19,9 +19,7 @@ import java.time.Clock
  * Klientene er produksjonsklientene med [FakeHttpTransport] som transport, så hele klient-pipelinen og servicene over dem kjører i testen.
  *
  * Transportene er FIFO-køer: legg inn ett svar per forventet kall før du gjør requesten.
- * Merk at [PdlClient] cacher søkeroppslaget på fødselsnummer i 60 minutter — bruk ulike fødselsnumre eller én kontekst per scenario når samme kall skal svare ulikt.
- *
- * Hentingen av tiltaksdeltakelser gjør to kall per request, ett mot hver av [pdlIdentTransport] og [tiltakshistorikkTransport], og den har ingen cache.
+ * Hentingen av tiltaksdeltakelser gjør to kall per request, ett mot hver av [pdlIdentTransport] og [tiltakshistorikkTransport], og ingen av klientene cacher svar.
  * To requester i samme test krever derfor to svar i hver av dem.
  */
 open class TestApplicationContext(

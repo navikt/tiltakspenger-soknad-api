@@ -1,7 +1,7 @@
 package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
 import arrow.core.Nel
-import no.nav.tiltakspenger.libs.common.Loggmaskert
+import no.nav.tiltakspenger.libs.common.personopplysning.Personopplysning
 import tools.jackson.core.JacksonException
 
 /**
@@ -21,7 +21,10 @@ sealed interface UgyldigSøknad {
      */
     data class KunneIkkeLeseSøknad(val årsak: JacksonException) :
         UgyldigSøknad,
-        Loggmaskert {
+        Personopplysning {
+        override fun begrunnelse(): String =
+            "Feilmeldingen fra JSON-parsing kan inneholde utdrag med personopplysninger fra innsendt søknad."
+
         override fun toString(): String = "KunneIkkeLeseSøknad(årsak=*****)"
     }
 

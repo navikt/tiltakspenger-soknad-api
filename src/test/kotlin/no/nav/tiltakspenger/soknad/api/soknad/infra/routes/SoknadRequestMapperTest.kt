@@ -2,6 +2,7 @@ package no.nav.tiltakspenger.soknad.api.soknad.infra.routes
 
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.http.ContentDisposition
@@ -153,5 +154,6 @@ class SoknadRequestMapperTest {
 
         feil.toString() shouldBe "KunneIkkeLeseSøknad(årsak=*****)"
         feil.toString() shouldNotContain fnr
+        feil.begrunnelse().shouldNotBeBlank()
     }
 }

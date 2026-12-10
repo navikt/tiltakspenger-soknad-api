@@ -6,8 +6,6 @@ import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
 import arrow.core.toNonEmptyListOrNull
-import com.github.benmanes.caffeine.cache.Cache
-import com.github.benmanes.caffeine.cache.Caffeine
 import no.nav.tiltakspenger.libs.common.AccessToken
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientMetadata
@@ -72,10 +70,6 @@ class PdlClient(
 
     private val headere = listOf(NavHeadere.tema("IND"), NavHeadere.behandlingsnummer("B470"))
 
-    private val cache: Cache<String, SøkerRespons> = Caffeine.newBuilder()
-        .expireAfterWrite(java.time.Duration.ofMinutes(60))
-        .build()
-
     /** Tar en [Nel] fordi et bolkoppslag uten identer er meningsløst; kallstedet har allerede tatt stilling til det tilfellet. */
     override suspend fun fetchBarn(identer: Nel<String>): Either<KanIkkeHentePerson, SøkersBarnRespons> =
         httpKlient.postJson<GraphQLRespons<SøkersBarnRespons>>(
@@ -90,7 +84,6 @@ class PdlClient(
         fødselsnummer: String,
         subjectToken: String,
     ): Either<KanIkkeHentePerson, SøkerRespons> {
-        cache.getIfPresent(fødselsnummer)?.let { return it.right() }
         val token = texasClient.exchangeToken(
             userToken = subjectToken,
             audienceTarget = pdlScope,
@@ -100,10 +93,8 @@ class PdlClient(
     }
 
     /** Henter søker med systemtoken; brukes fra jobber der det ikke finnes en innlogget bruker. */
-    override suspend fun fetchSøkerSystembruker(fødselsnummer: String): Either<KanIkkeHentePerson, SøkerRespons> {
-        cache.getIfPresent(fødselsnummer)?.let { return it.right() }
-        return fetchSøkerFraPdl(fødselsnummer = fødselsnummer, token = null)
-    }
+    override suspend fun fetchSøkerSystembruker(fødselsnummer: String): Either<KanIkkeHentePerson, SøkerRespons> =
+        fetchSøkerFraPdl(fødselsnummer = fødselsnummer, token = null)
 
     /** [token] = `null` betyr at klientens systemtoken brukes. */
     private suspend fun fetchSøkerFraPdl(
@@ -116,10 +107,7 @@ class PdlClient(
             headere = headere,
             bearerToken = token,
             godta = Statusregel.Eksakt(200),
-        ).tilData().onRight { respons ->
-            // Bare treff caches; et tomt oppslag skal kunne bli et treff senere uten å vente til cache-tiden løper ut.
-            if (respons.hentPerson != null) cache.put(fødselsnummer, respons)
-        }
+        ).tilData()
 }
 
 /**

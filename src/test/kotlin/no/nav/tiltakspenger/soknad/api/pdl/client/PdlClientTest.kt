@@ -88,26 +88,14 @@ class PdlClientTest {
     }
 
     @Test
-    fun `treff caches, og cachen deles mellom tokenx- og systembrukeroppslag`() = runTest {
+    fun `søkeroppslag caches ikke mellom kall`() = runTest {
         val transport = FakeHttpTransport()
+        transport.leggIKøJson(søkerSvar)
         transport.leggIKøJson(søkerSvar)
         val klient = klient("http://pdl/graphql", transport)
 
         klient.fetchSøker(fødselsnummer, "subject-token").getOrFail()
         klient.fetchSøkerSystembruker(fødselsnummer).getOrFail()
-
-        transport.mottatteKall.size shouldBe 1
-    }
-
-    @Test
-    fun `svar uten hentPerson caches ikke`() = runTest {
-        val transport = FakeHttpTransport()
-        transport.leggIKøJson("""{"data":{"hentPerson":null,"hentGeografiskTilknytning":null}}""")
-        transport.leggIKøJson(søkerSvar)
-        val klient = klient("http://pdl/graphql", transport)
-
-        klient.fetchSøkerSystembruker(fødselsnummer).getOrFail().hentPerson shouldBe null
-        klient.fetchSøkerSystembruker(fødselsnummer).getOrFail().hentPerson!!.navn.single().fornavn shouldBe "Fornavn"
 
         transport.mottatteKall.size shouldBe 2
     }
