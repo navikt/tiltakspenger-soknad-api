@@ -8,8 +8,8 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import no.nav.tiltakspenger.libs.json.objectMapper
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Readiness
-import no.nav.tiltakspenger.soknad.api.ApplicationContext
-import no.nav.tiltakspenger.soknad.api.ktorSetup
+import no.nav.tiltakspenger.soknad.api.infra.ApplicationContext
+import no.nav.tiltakspenger.soknad.api.infra.ktorSetup
 
 /**
  * Starter en test-app med det ekte [ktorSetup]-oppsettet over en [TestApplicationContext].

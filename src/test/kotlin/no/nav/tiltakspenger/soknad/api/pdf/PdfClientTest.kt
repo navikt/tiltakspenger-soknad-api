@@ -11,6 +11,10 @@ import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.HttpTransport
 import no.nav.tiltakspenger.libs.json.objectMapper
+import no.nav.tiltakspenger.soknad.api.pdf.infra.PDFGEN_IMAGE_PATH
+import no.nav.tiltakspenger.soknad.api.pdf.infra.PDFGEN_PATH
+import no.nav.tiltakspenger.soknad.api.pdf.infra.PdfClient
+import no.nav.tiltakspenger.soknad.api.pdf.infra.SOKNAD_TEMPLATE
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.util.Detect.IMAGE_JPEG
 import no.nav.tiltakspenger.soknad.api.util.Detect.IMAGE_PNG

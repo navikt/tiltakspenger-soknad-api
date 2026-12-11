@@ -9,15 +9,16 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
 import no.nav.tiltakspenger.libs.common.CorrelationId
 import no.nav.tiltakspenger.libs.common.fixedClock
-import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.BarnListeDTO
-import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.PersonDTO
+import no.nav.tiltakspenger.soknad.api.infra.jobber
+import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.dto.BarnListeDTO
+import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.dto.PersonDTO
 import no.nav.tiltakspenger.soknad.api.testutils.FakeSøknadRepo
 import no.nav.tiltakspenger.soknad.api.testutils.enkelPdf
 import no.nav.tiltakspenger.soknad.api.testutils.jsonKlient
 import no.nav.tiltakspenger.soknad.api.testutils.medApplikasjon
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import no.nav.tiltakspenger.soknad.api.testutils.postSøknad
-import no.nav.tiltakspenger.soknad.api.tiltak.TiltakDto
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.routes.TiltakDto
 import org.junit.jupiter.api.Test
 
 /**

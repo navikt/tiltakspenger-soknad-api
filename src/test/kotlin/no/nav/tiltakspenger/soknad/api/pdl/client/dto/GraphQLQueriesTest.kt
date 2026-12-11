@@ -2,6 +2,8 @@ package no.nav.tiltakspenger.soknad.api.pdl.client.dto
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.hentBarnBolkQuery
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.hentPersonQuery
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import org.junit.jupiter.api.Test
 

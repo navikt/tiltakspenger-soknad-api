@@ -9,7 +9,7 @@ import no.nav.tiltakspenger.libs.common.CorrelationId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.soknad.SøknadDTO
-import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.SaksbehandlingKlient
+import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingKlient
 
 /**
  * Fake for [SaksbehandlingKlient], som tar imot søknader og deler ut saksnummer.

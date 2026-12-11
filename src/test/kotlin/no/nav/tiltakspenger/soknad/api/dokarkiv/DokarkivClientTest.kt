@@ -14,6 +14,9 @@ import no.nav.tiltakspenger.libs.common.withWireMockServer
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.HttpTransport
+import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.DOKARKIV_PATH
+import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.DokarkivClient
+import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.JournalpostRequest
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.testutils.testTokenProvider
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg

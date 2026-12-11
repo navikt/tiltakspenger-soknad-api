@@ -26,6 +26,10 @@ import no.nav.tiltakspenger.soknad.api.testutils.postBehandlingsutfall
 import no.nav.tiltakspenger.soknad.api.testutils.søkerRespons
 import no.nav.tiltakspenger.soknad.api.testutils.tiltakshistorikkRespons
 import no.nav.tiltakspenger.soknad.api.testutils.ukjentDeltakelsesform
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.BehandlingsresultatDto
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.BehandlingsutfallDto
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.SisteVedtakDto
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.routes.TiltakDto
 import no.nav.tiltakspenger.soknad.api.util.genererMottattSøknadForTest
 import org.junit.jupiter.api.Test
 import java.io.IOException

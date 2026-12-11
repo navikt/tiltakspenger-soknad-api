@@ -1,7 +1,7 @@
 package no.nav.tiltakspenger.soknad.api.pdl
 
 import no.nav.tiltakspenger.libs.json.objectMapper
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.SøkerRespons
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkerRespons
 import org.junit.jupiter.api.Test
 import tools.jackson.module.kotlin.readValue
 

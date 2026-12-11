@@ -11,6 +11,7 @@ import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.libs.json.deserialize
 import no.nav.tiltakspenger.libs.texas.client.TexasClient
 import no.nav.tiltakspenger.libs.texas.client.TexasHttpClient
+import no.nav.tiltakspenger.soknad.api.infra.ApplicationContext
 import no.nav.tiltakspenger.soknad.api.testutils.FakeSøknadRepo
 import org.junit.jupiter.api.Test
 

@@ -151,7 +151,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("no.nav.tiltakspenger.soknad.api.ApplicationKt")
+    mainClass.set("no.nav.tiltakspenger.soknad.api.infra.ApplicationKt")
 }
 
 configurations.all {
@@ -173,7 +173,7 @@ kover {
                     // Det eneste som står igjen her er main/start, altså oppstarten av selve Netty-serveren.
                     // Innholdet — jobbene, Kafka-consumerne og Ktor-oppsettet — ligger i Bakgrunnsprosesser.kt og KtorSetup.kt, som testene kjører direkte.
                     // start() kan ikke dekkes uten å faktisk starte en blokkerende server; LokalMain kjører den samme rutinen manuelt.
-                    classes("no.nav.tiltakspenger.soknad.api.ApplicationKt*")
+                    classes("no.nav.tiltakspenger.soknad.api.infra.ApplicationKt*")
                 }
             }
             verify {

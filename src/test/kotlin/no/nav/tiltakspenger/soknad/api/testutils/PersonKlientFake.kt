@@ -7,19 +7,19 @@ import arrow.core.Nel
 import arrow.core.right
 import no.nav.tiltakspenger.libs.personklient.infra.pdl.dto.PdlPersonBolkCode
 import no.nav.tiltakspenger.soknad.api.pdl.client.KanIkkeHentePerson
-import no.nav.tiltakspenger.soknad.api.pdl.client.PersonKlient
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.EndringsMetadata
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.FolkeregisterMetadata
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.ForelderBarnRelasjon
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.ForelderBarnRelasjonRolle
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.Fødsel
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.GeografiskTilknytning
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.Navn
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.SøkerFraPDL
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.SøkerRespons
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.SøkersBarnFraPDL
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.SøkersBarnFraPDLBolk
-import no.nav.tiltakspenger.soknad.api.pdl.client.dto.SøkersBarnRespons
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.GeografiskTilknytning
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkerFraPDL
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkerRespons
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkersBarnFraPDL
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkersBarnFraPDLBolk
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkersBarnRespons
+import no.nav.tiltakspenger.soknad.api.pdl.client.infra.PersonKlient
 import java.time.Clock
 import java.time.LocalDate
 

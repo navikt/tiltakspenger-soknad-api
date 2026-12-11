@@ -10,8 +10,8 @@ import io.ktor.http.HttpStatusCode
 import no.nav.tiltakspenger.libs.json.deserialize
 import no.nav.tiltakspenger.libs.ktor.common.ErrorJson
 import no.nav.tiltakspenger.soknad.api.PERSONALIA_PATH
-import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.BarnListeDTO
-import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.PersonDTO
+import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.dto.BarnListeDTO
+import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.dto.PersonDTO
 import no.nav.tiltakspenger.soknad.api.testutils.barnRespons
 import no.nav.tiltakspenger.soknad.api.testutils.jsonKlient
 import no.nav.tiltakspenger.soknad.api.testutils.kometDeltakelse

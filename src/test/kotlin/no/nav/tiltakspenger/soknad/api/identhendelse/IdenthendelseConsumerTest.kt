@@ -9,6 +9,9 @@ import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.common.random
 import no.nav.tiltakspenger.libs.json.serialize
 import no.nav.tiltakspenger.libs.kafka.infra.KafkaConfig
+import no.nav.tiltakspenger.soknad.api.identhendelse.infra.IdenthendelseConsumer
+import no.nav.tiltakspenger.soknad.api.identhendelse.infra.IdenthendelseDto
+import no.nav.tiltakspenger.soknad.api.identhendelse.infra.IdenthendelseService
 import no.nav.tiltakspenger.soknad.api.testutils.FakeSøknadRepo
 import no.nav.tiltakspenger.soknad.api.util.genererMottattSøknadForTest
 import org.junit.jupiter.api.Test

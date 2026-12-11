@@ -14,6 +14,9 @@ import no.nav.tiltakspenger.libs.common.getOrFail
 import no.nav.tiltakspenger.libs.common.withWireMockServer
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvSjekkResultat
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.ClamAvClient
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.Status
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
 import org.junit.jupiter.api.Test
 

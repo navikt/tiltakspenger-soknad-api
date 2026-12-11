@@ -16,4 +16,4 @@ COPY --chmod=0755 build/install/tiltakspenger-soknad-api/lib/*.jar /app/lib/
 
 USER nobody
 
-ENTRYPOINT ["java", "-cp", "/app/lib/*", "no.nav.tiltakspenger.soknad.api.ApplicationKt"]
+ENTRYPOINT ["java", "-cp", "/app/lib/*", "no.nav.tiltakspenger.soknad.api.infra.ApplicationKt"]

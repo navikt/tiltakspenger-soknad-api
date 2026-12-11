@@ -4,6 +4,11 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.personklient.infra.pdl.dto.PdlPersonBolkCode
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.GeografiskTilknytning
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkerFraPDL
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkerRespons
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkersBarnFraPDLBolk
+import no.nav.tiltakspenger.soknad.api.pdl.client.dto.infra.SøkersBarnRespons
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import org.junit.jupiter.api.Test
 import java.time.LocalDate

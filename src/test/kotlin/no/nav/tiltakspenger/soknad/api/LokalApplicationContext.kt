@@ -6,11 +6,12 @@ import no.nav.tiltakspenger.libs.texas.client.TexasClient
 import no.nav.tiltakspenger.libs.texas.client.TexasClientFake
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.pdl.PdlIdentklient
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.tiltakshistorikk.TiltakshistorikkKlient
-import no.nav.tiltakspenger.soknad.api.antivirus.AvKlient
-import no.nav.tiltakspenger.soknad.api.dokarkiv.JournalpostKlient
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvKlient
+import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.JournalpostKlient
+import no.nav.tiltakspenger.soknad.api.infra.ApplicationContext
 import no.nav.tiltakspenger.soknad.api.pdf.PdfGenerator
-import no.nav.tiltakspenger.soknad.api.pdl.client.PersonKlient
-import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.SaksbehandlingKlient
+import no.nav.tiltakspenger.soknad.api.pdl.client.infra.PersonKlient
+import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingKlient
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
 import no.nav.tiltakspenger.soknad.api.testutils.AvKlientFake
 import no.nav.tiltakspenger.soknad.api.testutils.JournalpostKlientFake

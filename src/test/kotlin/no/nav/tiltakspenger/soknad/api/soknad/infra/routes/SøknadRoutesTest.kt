@@ -26,9 +26,9 @@ import no.nav.tiltakspenger.libs.json.deserialize
 import no.nav.tiltakspenger.libs.json.objectMapper
 import no.nav.tiltakspenger.libs.ktor.common.ErrorJson
 import no.nav.tiltakspenger.soknad.api.SØKNAD_PATH
-import no.nav.tiltakspenger.soknad.api.antivirus.AvKlient
-import no.nav.tiltakspenger.soknad.api.antivirus.AvService
-import no.nav.tiltakspenger.soknad.api.antivirus.AvSjekkResultat
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvKlient
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvService
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvSjekkResultat
 import no.nav.tiltakspenger.soknad.api.soknad.ManueltRegistrertBarn
 import no.nav.tiltakspenger.soknad.api.soknad.Oppholdssted
 import no.nav.tiltakspenger.soknad.api.soknad.Periode

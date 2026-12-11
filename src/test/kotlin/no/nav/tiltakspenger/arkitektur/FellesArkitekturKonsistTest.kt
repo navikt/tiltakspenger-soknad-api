@@ -1,7 +1,9 @@
 package no.nav.tiltakspenger.arkitektur
 
 import com.lemonappdev.konsist.api.Konsist
+import no.nav.tiltakspenger.libs.konsist.BoundaryKlasser
 import no.nav.tiltakspenger.libs.konsist.EnSetningPerLinje
+import no.nav.tiltakspenger.libs.konsist.InfraImport
 import no.nav.tiltakspenger.libs.konsist.IngenAndreHttpKlienter
 import no.nav.tiltakspenger.libs.konsist.IngenBackticksUtenMellomrom
 import no.nav.tiltakspenger.libs.konsist.IngenClockDefault
@@ -190,6 +192,19 @@ class FellesArkitekturKonsistTest {
     @Test
     fun `ingen backticks rundt navn uten mellomrom`() {
         IngenBackticksUtenMellomrom.assert(Konsist.scopeFromProject())
+    }
+
+    @Test
+    fun `boundary-klasser ligger i infra-pakker`() {
+        BoundaryKlasser.assert(
+            Konsist.scopeFromProduction(),
+            tillatteFiler = setOf("soknad/SpørsmålsbesvarelserDTO.kt"),
+        )
+    }
+
+    @Test
+    fun `kun infra-pakker importerer infra-pakker`() {
+        InfraImport.assert(Konsist.scopeFromProduction())
     }
 
     @Test

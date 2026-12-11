@@ -22,6 +22,11 @@ import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.jobber.TaskResultat
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Readiness
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.konfigurerOppstart
+import no.nav.tiltakspenger.soknad.api.infra.bakgrunnsprosessoppsett
+import no.nav.tiltakspenger.soknad.api.infra.jobber
+import no.nav.tiltakspenger.soknad.api.infra.kafkaConsumers
+import no.nav.tiltakspenger.soknad.api.infra.ktorSetup
+import no.nav.tiltakspenger.soknad.api.infra.start
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.testutils.TestApplicationContext
 import no.nav.tiltakspenger.soknad.api.testutils.enkelPdf
@@ -146,7 +151,7 @@ class BakgrunnsprosesserTest {
 
     /**
      * Verifiserer at registeret jobbene og meldingsleseren skriver målingene sine til, er det samme registeret `/metrics` skraper.
-     * Det er hele poenget med at [ApplicationContext] eier registeret: sender vi inn et annet register i `Jobboppsett` eller i consumeren, forsvinner seriene stille, og varselreglene «Jobb har stoppet» og «Meldingsleser har stoppet» får aldri data.
+     * Det er hele poenget med at [no.nav.tiltakspenger.soknad.api.infra.ApplicationContext] eier registeret: sender vi inn et annet register i `Jobboppsett` eller i consumeren, forsvinner seriene stille, og varselreglene «Jobb har stoppet» og «Meldingsleser har stoppet» får aldri data.
      *
      * Consumeren konstrueres, men startes ikke.
      * Meldingsleser-målingene registreres i konstruktøren til `ManagedKafkaConsumer`, mens `run()` ville krevd en ekte Kafka-broker.

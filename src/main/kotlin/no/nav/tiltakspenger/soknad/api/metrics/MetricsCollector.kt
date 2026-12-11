@@ -12,7 +12,7 @@ import io.micrometer.core.instrument.Timer
  * Tre av tellerne er kontrakt mot varselreglene i `.nais/alerts.yml`, så de eksakte eksposisjonsnavnene pinnes av `MetricRoutesTest`.
  *
  * @param meterRegistry Registeret målingene registreres i, og som `/metrics` skraper.
- * Injiseres fra [no.nav.tiltakspenger.soknad.api.ApplicationContext] slik at appen har nøyaktig ett register.
+ * Injiseres fra [no.nav.tiltakspenger.soknad.api.infra.ApplicationContext] slik at appen har nøyaktig ett register.
  */
 class MetricsCollector(
     private val meterRegistry: MeterRegistry,

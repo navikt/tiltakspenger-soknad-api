@@ -8,7 +8,7 @@ import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Readiness
 import no.nav.tiltakspenger.soknad.api.LokalApplicationContext
 import no.nav.tiltakspenger.soknad.api.SØKNAD_PATH
-import no.nav.tiltakspenger.soknad.api.ktorSetup
+import no.nav.tiltakspenger.soknad.api.infra.ktorSetup
 import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
 import no.nav.tiltakspenger.soknad.api.soknad.validering.toJsonString
 import no.nav.tiltakspenger.soknad.api.testutils.FakeSøknadRepo

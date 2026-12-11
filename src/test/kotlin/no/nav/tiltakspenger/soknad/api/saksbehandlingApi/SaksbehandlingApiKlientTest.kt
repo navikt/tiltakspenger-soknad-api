@@ -17,6 +17,8 @@ import no.nav.tiltakspenger.libs.common.withWireMockServer
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.HttpTransport
+import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.FnrDTO
+import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingApiKlient
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFnr
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer

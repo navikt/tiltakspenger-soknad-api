@@ -6,12 +6,12 @@ import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.pdl.PdlIdentklient
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.tiltakshistorikk.TiltakshistorikkKlient
-import no.nav.tiltakspenger.soknad.api.ApplicationContext
-import no.nav.tiltakspenger.soknad.api.antivirus.ClamAvClient
-import no.nav.tiltakspenger.soknad.api.dokarkiv.DokarkivClient
-import no.nav.tiltakspenger.soknad.api.pdf.PdfClient
-import no.nav.tiltakspenger.soknad.api.pdl.client.PdlClient
-import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.SaksbehandlingApiKlient
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.ClamAvClient
+import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.DokarkivClient
+import no.nav.tiltakspenger.soknad.api.infra.ApplicationContext
+import no.nav.tiltakspenger.soknad.api.pdf.infra.PdfClient
+import no.nav.tiltakspenger.soknad.api.pdl.client.infra.PdlClient
+import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingApiKlient
 import java.time.Clock
 
 /**

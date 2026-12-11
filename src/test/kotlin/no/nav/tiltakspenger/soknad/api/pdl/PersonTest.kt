@@ -5,7 +5,8 @@ import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.EndringsMetadata
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.ForelderBarnRelasjon
 import no.nav.tiltakspenger.soknad.api.pdl.client.dto.ForelderBarnRelasjonRolle
-import no.nav.tiltakspenger.soknad.api.pdl.routes.dto.BarnDTO
+import no.nav.tiltakspenger.soknad.api.pdl.infra.Person
+import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.dto.BarnDTO
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFnr
 import org.junit.jupiter.api.Test
 import java.time.LocalDate

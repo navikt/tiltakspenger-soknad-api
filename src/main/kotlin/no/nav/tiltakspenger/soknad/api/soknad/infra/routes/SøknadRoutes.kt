@@ -23,8 +23,8 @@ import no.nav.tiltakspenger.libs.ktor.common.respondError
 import no.nav.tiltakspenger.libs.logging.Sikkerlogg
 import no.nav.tiltakspenger.libs.texas.TexasPrincipalExternalUser
 import no.nav.tiltakspenger.soknad.api.SØKNAD_PATH
-import no.nav.tiltakspenger.soknad.api.antivirus.AvService
-import no.nav.tiltakspenger.soknad.api.antivirus.VirussjekkFeil
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvService
+import no.nav.tiltakspenger.soknad.api.antivirus.infra.VirussjekkFeil
 import no.nav.tiltakspenger.soknad.api.metrics.MetricsCollector
 import no.nav.tiltakspenger.soknad.api.soknad.KunneIkkeMottaNySøknad
 import no.nav.tiltakspenger.soknad.api.soknad.NySøknadCommand

@@ -3,6 +3,8 @@ package no.nav.tiltakspenger.soknad.api.saksbehandlingApi
 import io.kotest.matchers.shouldBe
 import no.nav.tiltakspenger.libs.json.deserialize
 import no.nav.tiltakspenger.libs.json.serialize
+import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.FnrDTO
+import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksnummerResponse
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import org.junit.jupiter.api.Test
 
