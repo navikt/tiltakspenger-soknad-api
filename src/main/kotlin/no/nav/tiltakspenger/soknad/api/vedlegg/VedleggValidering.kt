@@ -5,8 +5,7 @@ import arrow.core.Nel
 import arrow.core.left
 import arrow.core.right
 import arrow.core.toNonEmptyListOrNull
-
-private const val APPLICATION_PDF = "application/pdf"
+import no.nav.tiltakspenger.soknad.api.util.Detect
 
 /**
  * Maks størrelse på ett enkelt vedlegg, i bytes.
@@ -37,17 +36,33 @@ const val MAKS_TOTAL_FILSTØRRELSE_BYTES = 50_000_000
 const val MAKS_FORESPØRSEL_BYTES = MAKS_TOTAL_FILSTØRRELSE_BYTES + 1_000_000L
 
 /**
+ * Maks bredde eller høyde på et bildevedlegg, i piksler.
+ * Speiler `MAX_IMAGE_DIMENSION_PIXELS` i tiltakspenger-pdfgenrs, som konverterer bildevedleggene til PDF.
+ */
+const val MAKS_BILDE_BREDDE_ELLER_HØYDE_PIKSLER = 16_384
+
+/**
+ * Maks samlet antall piksler i ett bildevedlegg.
+ * Speiler `MAX_IMAGE_PIXELS` i tiltakspenger-pdfgenrs, som avviser dekompresjonsbomber før bildet dekodes.
+ */
+const val MAKS_BILDE_PIKSLER = 50_000_000L
+
+/**
  * Validerer vedleggene før søknaden lagres.
  *
  * Valideringen i søknadsdialogen er ikke en sikkerhetsgrense — endepunktet tar imot multipart fra alle med et gyldig token.
  * Uten denne sjekken oppdages problemene først i journalføringsjobben, der brukeren er borte, søknaden allerede er lagret, og en enkelt fil kan stoppe journalføringen for alle andre.
  *
- * Rekkefølgen er bevisst: er noe for stort eller for mange, returnerer vi uten å la PDF-leseren røre en eneste fil.
+ * Rekkefølgen er bevisst: er noe for stort eller for mange, returnerer vi uten å la PDF- eller bildeleseren røre en eneste fil.
  * Vi skal ikke parse innhold vi uansett har bestemt oss for å avvise.
  */
-fun List<Vedlegg>.validerVedlegg(erLesbarPdf: (ByteArray) -> Boolean): Either<Nel<VedleggValideringsfeil>, Unit> {
+fun List<Vedlegg>.validerVedlegg(
+    erLesbarPdf: (ByteArray) -> Boolean,
+    lesBildeDimensjoner: (ByteArray) -> Pair<Int, Int>?,
+): Either<Nel<VedleggValideringsfeil>, Unit> {
     validerStørrelseOgAntall().toNonEmptyListOrNull()?.let { return it.left() }
-    return validerPdfer(erLesbarPdf).toNonEmptyListOrNull()?.left() ?: Unit.right()
+    val innholdsfeil = validerPdfer(erLesbarPdf) + validerBilder(lesBildeDimensjoner)
+    return innholdsfeil.toNonEmptyListOrNull()?.left() ?: Unit.right()
 }
 
 private fun List<Vedlegg>.validerStørrelseOgAntall(): List<VedleggValideringsfeil> = listOfNotNull(
@@ -62,6 +77,19 @@ private fun List<Vedlegg>.validerStørrelseOgAntall(): List<VedleggValideringsfe
 )
 
 private fun List<Vedlegg>.validerPdfer(erLesbarPdf: (ByteArray) -> Boolean): List<VedleggValideringsfeil> =
-    filter { it.contentType == APPLICATION_PDF }
+    filter { it.contentType == Detect.APPLICATON_PDF }
         .filterNot { erLesbarPdf(it.dokument) }
         .map { VedleggValideringsfeil.PdfKunneIkkeLeses }
+
+private fun List<Vedlegg>.validerBilder(
+    lesBildeDimensjoner: (ByteArray) -> Pair<Int, Int>?,
+): List<VedleggValideringsfeil> =
+    filter { it.contentType == Detect.IMAGE_PNG || it.contentType == Detect.IMAGE_JPEG }
+        .mapNotNull { vedlegg ->
+            val (bredde, høyde) = lesBildeDimensjoner(vedlegg.dokument)
+                ?: return@mapNotNull VedleggValideringsfeil.BildeKunneIkkeLeses
+            val overskriderGrense = bredde > MAKS_BILDE_BREDDE_ELLER_HØYDE_PIKSLER ||
+                høyde > MAKS_BILDE_BREDDE_ELLER_HØYDE_PIKSLER ||
+                bredde.toLong() * høyde.toLong() > MAKS_BILDE_PIKSLER
+            VedleggValideringsfeil.ForStortBilde.takeIf { overskriderGrense }
+        }

@@ -12,4 +12,8 @@ sealed interface VedleggValideringsfeil {
     data class ForStorSamletStørrelse(val samletStørrelse: Long) : VedleggValideringsfeil
 
     data object PdfKunneIkkeLeses : VedleggValideringsfeil
+
+    data object BildeKunneIkkeLeses : VedleggValideringsfeil
+
+    data object ForStortBilde : VedleggValideringsfeil
 }

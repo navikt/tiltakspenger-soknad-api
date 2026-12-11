@@ -42,7 +42,10 @@ import no.nav.tiltakspenger.soknad.api.testutils.enkelPdf
 import no.nav.tiltakspenger.soknad.api.testutils.medTestApplikasjon
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import no.nav.tiltakspenger.soknad.api.testutils.postSøknad
+import no.nav.tiltakspenger.soknad.api.testutils.syntetiskPng
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_ANTALL_VEDLEGG
+import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_BILDE_BREDDE_ELLER_HØYDE_PIKSLER
+import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_BILDE_PIKSLER
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_FILSTØRRELSE_BYTES
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_FORESPØRSEL_BYTES
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_TOTAL_FILSTØRRELSE_BYTES
@@ -183,6 +186,50 @@ class SøknadRoutesTest {
             response.status shouldBe HttpStatusCode.BadRequest
             deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
                 melding = "Et av vedleggene er ikke en lesbar PDF-fil.",
+                kode = "ugyldige_vedlegg",
+            )
+            tac.clamAvTransport.mottatteKall shouldBe emptyList()
+            tac.søknadRepo.alle shouldBe emptyList()
+            tac.metricsCollector.antallUgyldigeSøknaderCounter.count() shouldBe 1.0
+        }
+    }
+
+    @Test
+    fun `post med bilde over pikselgrensen gir 400 og virussjekker ingenting`() {
+        medTestApplikasjon { tac ->
+            val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
+
+            val response = postSøknad(
+                token,
+                vedlegg = listOf(syntetiskPng(bredde = 10_000, høyde = 6_000)),
+                vedleggsnavn = listOf("bilde.png"),
+            )
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Et av bildevedleggene overskrider maks tillatte dimensjoner ($MAKS_BILDE_BREDDE_ELLER_HØYDE_PIKSLER piksler eller $MAKS_BILDE_PIKSLER piksler totalt).",
+                kode = "ugyldige_vedlegg",
+            )
+            tac.clamAvTransport.mottatteKall shouldBe emptyList()
+            tac.søknadRepo.alle shouldBe emptyList()
+            tac.metricsCollector.antallUgyldigeSøknaderCounter.count() shouldBe 1.0
+        }
+    }
+
+    @Test
+    fun `post med uleselig bilde gir 400 og virussjekker ingenting`() {
+        medTestApplikasjon { tac ->
+            val token = tac.texasClient.leggTilBrukertoken(testFødselsnummer)
+
+            val response = postSøknad(
+                token,
+                vedlegg = listOf(syntetiskPng(bredde = 0, høyde = 100)),
+                vedleggsnavn = listOf("ødelagt.png"),
+            )
+
+            response.status shouldBe HttpStatusCode.BadRequest
+            deserialize<ErrorJson>(response.bodyAsText()) shouldBe ErrorJson(
+                melding = "Et av vedleggene er ikke et lesbart bilde.",
                 kode = "ugyldige_vedlegg",
             )
             tac.clamAvTransport.mottatteKall shouldBe emptyList()

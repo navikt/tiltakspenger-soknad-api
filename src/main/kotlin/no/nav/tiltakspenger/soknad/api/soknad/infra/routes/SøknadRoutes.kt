@@ -30,11 +30,14 @@ import no.nav.tiltakspenger.soknad.api.soknad.KunneIkkeMottaNySøknad
 import no.nav.tiltakspenger.soknad.api.soknad.NySøknadCommand
 import no.nav.tiltakspenger.soknad.api.soknad.NySøknadService
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_ANTALL_VEDLEGG
+import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_BILDE_BREDDE_ELLER_HØYDE_PIKSLER
+import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_BILDE_PIKSLER
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_FILSTØRRELSE_BYTES
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_FORESPØRSEL_BYTES
 import no.nav.tiltakspenger.soknad.api.vedlegg.MAKS_TOTAL_FILSTØRRELSE_BYTES
 import no.nav.tiltakspenger.soknad.api.vedlegg.VedleggValideringsfeil
 import no.nav.tiltakspenger.soknad.api.vedlegg.infra.erLesbarPdf
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.lesBildeDimensjoner
 import no.nav.tiltakspenger.soknad.api.vedlegg.validerVedlegg
 import java.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
@@ -83,7 +86,7 @@ fun Route.søknadRoutes(
                 }
                 // Sjekkes før virussjekken, slik at vi ikke sender vedlegg vi uansett avviser videre til ClamAV.
                 // Dette er brukerfeil, ikke driftsfeil: vi teller kun ugyldige søknader og logger på warn, så «Mottak av søknad har feilet» ikke fyrer på en helt normal 400.
-                val vedleggsfeil = vedlegg.validerVedlegg(::erLesbarPdf).leftOrNull()
+                val vedleggsfeil = vedlegg.validerVedlegg(::erLesbarPdf, ::lesBildeDimensjoner).leftOrNull()
                 if (vedleggsfeil != null) {
                     val begrunnelser = vedleggsfeil.map { it.begrunnelse() }
                     log.warn { "Avviste søknad med ugyldige vedlegg: ${begrunnelser.joinToString(" ")}" }
@@ -219,4 +222,10 @@ fun VedleggValideringsfeil.begrunnelse(): String = when (this) {
 
     VedleggValideringsfeil.PdfKunneIkkeLeses ->
         "Et av vedleggene er ikke en lesbar PDF-fil."
+
+    VedleggValideringsfeil.BildeKunneIkkeLeses ->
+        "Et av vedleggene er ikke et lesbart bilde."
+
+    VedleggValideringsfeil.ForStortBilde ->
+        "Et av bildevedleggene overskrider maks tillatte dimensjoner ($MAKS_BILDE_BREDDE_ELLER_HØYDE_PIKSLER piksler eller $MAKS_BILDE_PIKSLER piksler totalt)."
 }
