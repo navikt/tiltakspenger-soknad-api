@@ -16,6 +16,7 @@ import no.nav.tiltakspenger.soknad.api.soknad.duplikatAv
 import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilJournalføring
 import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilSaksbehandling
 import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadUtenSaksnummer
+import java.time.Duration
 import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
 
@@ -34,6 +35,9 @@ class FakeSøknadRepo : SøknadRepo {
 
     /** Settes av tester som skal øve feilstien når en av jobbenes oppdateringer feiler. */
     var kastVedOppdatering: Throwable? = null
+
+    /** Settes av tester som skal øve feilstien når alder på eldste ujournalførte søknad ikke kan hentes. */
+    var kastVedHentingAvAlderPåEldsteUjournalførteSøknad: Throwable? = null
 
     val alle: List<MottattSøknad> get() = søknader.values.toList()
 
@@ -112,6 +116,14 @@ class FakeSøknadRepo : SøknadRepo {
                 saksnummer = checkNotNull(it.saksnummer),
             )
         }
+
+    override fun alderPåEldsteUjournalførteSøknadSekunder(nå: LocalDateTime): Double {
+        kastVedHentingAvAlderPåEldsteUjournalførteSøknad?.let { throw it }
+        return alle.filter { it.skalJournalføres() }
+            .minOfOrNull { it.opprettet }
+            ?.let { Duration.between(it, nå).toNanos() / 1_000_000_000.0 }
+            ?: 0.0
+    }
 
     override fun markerJournalført(
         søknadId: SøknadId,

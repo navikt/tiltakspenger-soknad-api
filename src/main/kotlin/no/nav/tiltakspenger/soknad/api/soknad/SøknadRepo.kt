@@ -49,6 +49,9 @@ interface SøknadRepo {
     /** Søknaden, hvis den fortsatt skal journalføres. */
     fun hentTilJournalføring(søknadId: SøknadId): SøknadTilJournalføring?
 
+    /** Alder i sekunder på den eldste ujournalførte søknaden som har fått saksnummer, eller 0 når køen er tom. */
+    fun alderPåEldsteUjournalførteSøknadSekunder(nå: LocalDateTime): Double
+
     /** Lagrer journalføringen, med mindre søknaden allerede er journalført. */
     fun markerJournalført(
         søknadId: SøknadId,

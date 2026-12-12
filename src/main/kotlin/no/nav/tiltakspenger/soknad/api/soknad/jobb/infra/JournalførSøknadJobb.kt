@@ -8,6 +8,7 @@ import no.nav.tiltakspenger.libs.common.SøknadId
 import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.jobber.TaskResultat
 import no.nav.tiltakspenger.libs.jobber.tilSamletResultat
+import no.nav.tiltakspenger.soknad.api.metrics.MetricsCollector
 import no.nav.tiltakspenger.soknad.api.pdl.infra.PdlService
 import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
 import no.nav.tiltakspenger.soknad.api.soknad.jobb.journalforing.infra.JournalforingService
@@ -22,13 +23,25 @@ class JournalførSøknadJobb(
     private val pdlService: PdlService,
     private val journalforingService: JournalforingService,
     private val clock: Clock,
+    private val metricsCollector: MetricsCollector,
 ) {
     private val log = KotlinLogging.logger {}
 
-    suspend fun kjør(correlationId: CorrelationId): TaskResultat =
-        søknadRepo.hentIderTilJournalføring()
+    suspend fun kjør(correlationId: CorrelationId): TaskResultat {
+        val resultat = søknadRepo.hentIderTilJournalføring()
             .map { søknadId -> journalfør(søknadId, correlationId) }
             .tilSamletResultat()
+
+        Either.catch {
+            metricsCollector.oppdaterAlderPåEldsteUjournalførteSøknadSekunder(
+                søknadRepo.alderPåEldsteUjournalførteSøknadSekunder(nå(clock)),
+            )
+        }.onLeft {
+            log.warn(it) { "Kunne ikke oppdatere metrikk for eldste ujournalførte søknad." }
+        }
+
+        return resultat
+    }
 
     suspend fun journalfør(søknadId: SøknadId, correlationId: CorrelationId): TaskResultat = Either.catch {
         val søknad = søknadRepo.hentTilJournalføring(søknadId) ?: return TaskResultat.IngenArbeid

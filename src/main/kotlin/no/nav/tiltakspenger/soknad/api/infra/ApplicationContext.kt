@@ -58,7 +58,12 @@ open class ApplicationContext(
      */
     val meterRegistry: PrometheusMeterRegistry,
 ) {
-    open val metricsCollector: MetricsCollector by lazy { MetricsCollector(meterRegistry) }
+    open val metricsCollector: MetricsCollector by lazy {
+        MetricsCollector(
+            meterRegistry = meterRegistry,
+            clock = clock,
+        )
+    }
 
     /**
      * Loggeren til søknadsruta, med samme navn som da ruta lagde den selv.
@@ -198,6 +203,7 @@ open class ApplicationContext(
             pdlService = pdlService,
             journalforingService = journalforingService,
             clock = clock,
+            metricsCollector = metricsCollector,
         )
     }
     open val sendSøknadTilSaksbehandlingJobb: SendSøknadTilSaksbehandlingJobb by lazy {

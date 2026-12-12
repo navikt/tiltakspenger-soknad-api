@@ -64,6 +64,26 @@ class SøknadJobbkøAggregatTest {
     // Aggregert spørring på tvers av saker.
     @Test
     @IsolatedDatabaseTest
+    fun `alderPåEldsteUjournalførteSøknadSekunder gir 0 når køen er tom og alder på eldste ellers`() =
+        testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
+            val søknadRepo = SøknadPostgresRepo(dataSource)
+            val nå = start.plusMinutes(30)
+
+            søknadRepo.alderPåEldsteUjournalførteSøknadSekunder(nå) shouldBe 0.0
+
+            søknadRepo.lagre(lagSøknad(0, saksnummer = null))
+            søknadRepo.lagre(lagSøknad(1).journalført())
+            søknadRepo.alderPåEldsteUjournalførteSøknadSekunder(nå) shouldBe 0.0
+
+            søknadRepo.lagre(lagSøknad(20))
+            søknadRepo.lagre(lagSøknad(10))
+            søknadRepo.alderPåEldsteUjournalførteSøknadSekunder(nå) shouldBe 1200.0
+            søknadRepo.alderPåEldsteUjournalførteSøknadSekunder(start.minusSeconds(1)) shouldBe 0.0
+        }
+
+    // Aggregert spørring på tvers av saker.
+    @Test
+    @IsolatedDatabaseTest
     fun `sendekøen gir de 100 eldste journalførte søknadene som ikke er sendt`() = testDatabaseManager.withMigratedDb(runIsolated = true) { dataSource ->
         val søknadRepo = SøknadPostgresRepo(dataSource)
         val iKøen = (1L..101L).map { lagSøknad(it).journalført() }

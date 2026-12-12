@@ -43,3 +43,12 @@ spec:
             namespace: tpts
             severity: warning
             send_resolved: "false"
+        - alert: Søknad har ventet på journalføring i over 15 minutter
+          expr: max by (app) (tpts_tiltakspenger_soknad_eldste_ujournalforte_alder_sekunder{namespace="tpts"}) > 900
+          annotations:
+            consequence: 'Søknader blir stående ujournalført i \{{ $labels.app }}'
+            action: 'Sjekk loggene til \{{ $labels.app }} for å finne ut hvorfor journalføringsjobben ikke får behandlet den eldste søknaden.'
+          labels:
+            namespace: tpts
+            severity: warning
+            send_resolved: "false"

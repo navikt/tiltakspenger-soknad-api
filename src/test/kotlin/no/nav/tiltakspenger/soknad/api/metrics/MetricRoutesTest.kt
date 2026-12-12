@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 /**
  * Pinner eksposisjonsnavnene appens egne målinger får på `/metrics`.
  *
- * Tre av tellerne er kontrakt: varselreglene i `.nais/alerts.yml` spør på nøyaktig disse navnene, og et navn som endrer seg gjør varselet stille i stedet for å feile.
+ * Tre tellere og målingen for eldste ujournalførte søknad er kontrakter: varselreglene i `.nais/alerts.yml` spør på nøyaktig disse navnene, og et navn som endrer seg gjør varselet stille i stedet for å feile.
  * Micrometer utleder navnene selv — punktum blir understrek, tellere får `_total`, og timeren får `_seconds` med `_count`, `_sum` og `_max` — så navnene må måles på den ekte eksposisjonen, ikke leses ut av koden.
  */
 class MetricRoutesTest {
@@ -37,6 +37,7 @@ class MetricRoutesTest {
                 metrikker shouldContain "tpts_tiltakspenger_soknad_antall_feil_ved_hent_tiltak_total "
                 metrikker shouldContain "tpts_tiltakspenger_soknad_soknadsmottak_latency_seconds_count "
                 metrikker shouldContain "tpts_tiltakspenger_soknad_soknadsmottak_latency_seconds_sum "
+                metrikker shouldContain "tpts_tiltakspenger_soknad_eldste_ujournalforte_alder_sekunder "
                 // Ktor-metrikkene og JVM-binderne kommer fra MicrometerMetrics-pluginen, og ligger i det samme registeret.
                 metrikker shouldContain "ktor_http_server_requests"
                 metrikker shouldContain "jvm_memory_used_bytes"

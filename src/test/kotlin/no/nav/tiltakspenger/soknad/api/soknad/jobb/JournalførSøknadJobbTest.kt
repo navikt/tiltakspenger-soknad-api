@@ -6,6 +6,8 @@ import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.test.runTest
 import no.nav.tiltakspenger.libs.common.CorrelationId
 import no.nav.tiltakspenger.libs.common.JournalpostId
+import no.nav.tiltakspenger.libs.common.fixedClock
+import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.jobber.TaskResultat
 import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.JOURNALFORENDE_ENHET_AUTOMATISK_BEHANDLING
 import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
@@ -23,6 +25,25 @@ import java.util.Base64
 class JournalførSøknadJobbTest {
     private val correlationId = CorrelationId.generate()
     private val saksnummer = "232323"
+
+    @Test
+    fun `kjør oppdaterer metrikk etter at batchen er prosessert`() = runTest {
+        val tac = TestApplicationContext()
+        tac.medSøknad(tpSøknad(saksnummer = saksnummer).copy(opprettet = nå(fixedClock).minusSeconds(120)))
+        tac.pdlTransport.leggIKøStatus(500, "pdl er nede")
+
+        tac.journalførSøknadJobb.kjør(correlationId) shouldBe TaskResultat.Feilet
+
+        tac.meterRegistry.find("tpts.tiltakspenger.soknad.eldste.ujournalforte.alder.sekunder").gauge()?.value() shouldBe 120.0
+    }
+
+    @Test
+    fun `kjør beholder jobbresultatet når metrikkoppdateringen feiler`() = runTest {
+        val tac = TestApplicationContext()
+        tac.søknadRepo.kastVedHentingAvAlderPåEldsteUjournalførteSøknad = IllegalStateException("databasefeil")
+
+        tac.journalførSøknadJobb.kjør(correlationId) shouldBe TaskResultat.IngenArbeid
+    }
 
     @Test
     fun `journalfør journalfører og ferdigstiller TP-søknad automatisk`() = runTest {

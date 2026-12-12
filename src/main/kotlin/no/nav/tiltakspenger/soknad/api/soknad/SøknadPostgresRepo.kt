@@ -262,6 +262,23 @@ class SøknadPostgresRepo(
         }
     }
 
+    override fun alderPåEldsteUjournalførteSøknadSekunder(nå: LocalDateTime): Double {
+        return sessionOf(dataSource).use {
+            it.run(
+                queryOf(
+                    //language=SQL
+                    """
+                        SELECT GREATEST(0, COALESCE(EXTRACT(EPOCH FROM (:naa - MIN(opprettet))), 0))::double precision AS alder_sekunder
+                        FROM søknad
+                        WHERE journalført IS NULL
+                          AND saksnummer IS NOT NULL
+                    """.trimIndent(),
+                    mapOf("naa" to nå),
+                ).map { row -> row.double("alder_sekunder") }.asSingle,
+            )!!
+        }
+    }
+
     override fun markerJournalført(
         søknadId: SøknadId,
         journalpostId: JournalpostId,
