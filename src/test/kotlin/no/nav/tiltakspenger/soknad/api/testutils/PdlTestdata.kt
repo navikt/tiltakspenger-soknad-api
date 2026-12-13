@@ -1,6 +1,6 @@
 package no.nav.tiltakspenger.soknad.api.testutils
 
-import no.nav.tiltakspenger.soknad.api.pdl.AdressebeskyttelseGradering
+import no.nav.tiltakspenger.soknad.api.person.infra.http.AdressebeskyttelseGradering
 
 /**
  * Rå GraphQL-svar fra PDL, slik de ser ut på tråden.

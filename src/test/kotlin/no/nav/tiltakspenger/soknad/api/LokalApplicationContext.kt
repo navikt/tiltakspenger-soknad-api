@@ -6,13 +6,12 @@ import no.nav.tiltakspenger.libs.texas.client.TexasClient
 import no.nav.tiltakspenger.libs.texas.client.TexasClientFake
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.pdl.PdlIdentklient
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.tiltakshistorikk.TiltakshistorikkKlient
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvKlient
-import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.JournalpostKlient
 import no.nav.tiltakspenger.soknad.api.infra.ApplicationContext
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.JournalpostKlient
 import no.nav.tiltakspenger.soknad.api.pdf.PdfGenerator
-import no.nav.tiltakspenger.soknad.api.pdl.client.infra.PersonKlient
-import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingKlient
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
+import no.nav.tiltakspenger.soknad.api.person.infra.http.PersonKlient
+import no.nav.tiltakspenger.soknad.api.saksbehandling.SaksbehandlingKlient
+import no.nav.tiltakspenger.soknad.api.søknad.SøknadRepo
 import no.nav.tiltakspenger.soknad.api.testutils.AvKlientFake
 import no.nav.tiltakspenger.soknad.api.testutils.JournalpostKlientFake
 import no.nav.tiltakspenger.soknad.api.testutils.PdfGeneratorFake
@@ -24,6 +23,7 @@ import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import no.nav.tiltakspenger.soknad.api.testutils.pdlIdenterRespons
 import no.nav.tiltakspenger.soknad.api.testutils.tiltakshistorikkRespons
 import no.nav.tiltakspenger.soknad.api.util.getGyldigTexasIntrospectionResponse
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.AvKlient
 import java.time.Clock
 import java.time.LocalDate
 

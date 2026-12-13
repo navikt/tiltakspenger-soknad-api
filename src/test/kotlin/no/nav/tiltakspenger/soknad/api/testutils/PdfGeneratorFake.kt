@@ -5,9 +5,9 @@ import arrow.atomic.update
 import arrow.core.Either
 import arrow.core.right
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
-import no.nav.tiltakspenger.soknad.api.domain.Søknad
 import no.nav.tiltakspenger.soknad.api.pdf.KunneIkkeKonvertereVedlegg
 import no.nav.tiltakspenger.soknad.api.pdf.PdfGenerator
+import no.nav.tiltakspenger.soknad.api.søknad.Søknad
 import no.nav.tiltakspenger.soknad.api.util.Detect.APPLICATON_PDF
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
 

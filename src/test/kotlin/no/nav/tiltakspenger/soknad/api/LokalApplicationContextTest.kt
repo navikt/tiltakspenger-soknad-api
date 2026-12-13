@@ -10,8 +10,8 @@ import kotlinx.coroutines.runBlocking
 import no.nav.tiltakspenger.libs.common.CorrelationId
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.soknad.api.infra.jobber
-import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.dto.BarnListeDTO
-import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.dto.PersonDTO
+import no.nav.tiltakspenger.soknad.api.person.infra.routes.BarnListeDTO
+import no.nav.tiltakspenger.soknad.api.person.infra.routes.PersonDTO
 import no.nav.tiltakspenger.soknad.api.testutils.FakeSøknadRepo
 import no.nav.tiltakspenger.soknad.api.testutils.enkelPdf
 import no.nav.tiltakspenger.soknad.api.testutils.jsonKlient

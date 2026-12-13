@@ -4,11 +4,11 @@ import io.kotest.matchers.shouldBe
 import no.nav.tiltakspenger.libs.common.JournalpostId
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.nå
-import no.nav.tiltakspenger.soknad.api.db.IsolatedDatabaseTest
-import no.nav.tiltakspenger.soknad.api.db.testDatabaseManager
-import no.nav.tiltakspenger.soknad.api.soknad.MottattSøknad
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadPostgresRepo
-import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
+import no.nav.tiltakspenger.soknad.api.infra.db.IsolatedDatabaseTest
+import no.nav.tiltakspenger.soknad.api.infra.db.testDatabaseManager
+import no.nav.tiltakspenger.soknad.api.søknad.MottattSøknad
+import no.nav.tiltakspenger.soknad.api.søknad.infra.repo.SøknadPostgresRepo
+import no.nav.tiltakspenger.soknad.api.søknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.util.genererMottattSøknadForTest
 import org.junit.jupiter.api.Test
 

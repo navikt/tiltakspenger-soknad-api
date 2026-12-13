@@ -6,23 +6,23 @@ import arrow.core.right
 import no.nav.tiltakspenger.libs.common.JournalpostId
 import no.nav.tiltakspenger.libs.common.SøknadId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
-import no.nav.tiltakspenger.soknad.api.domain.Søknad
-import no.nav.tiltakspenger.soknad.api.soknad.Behandlingsutfall
-import no.nav.tiltakspenger.soknad.api.soknad.MottattSøknad
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadFinnesIkke
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
-import no.nav.tiltakspenger.soknad.api.soknad.TidligereSøknad
-import no.nav.tiltakspenger.soknad.api.soknad.duplikatAv
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilJournalføring
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadTilSaksbehandling
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.SøknadUtenSaksnummer
+import no.nav.tiltakspenger.soknad.api.søknad.Behandlingsutfall
+import no.nav.tiltakspenger.soknad.api.søknad.MottattSøknad
+import no.nav.tiltakspenger.soknad.api.søknad.Søknad
+import no.nav.tiltakspenger.soknad.api.søknad.SøknadFinnesIkke
+import no.nav.tiltakspenger.soknad.api.søknad.SøknadRepo
+import no.nav.tiltakspenger.soknad.api.søknad.TidligereSøknad
+import no.nav.tiltakspenger.soknad.api.søknad.duplikatAv
+import no.nav.tiltakspenger.soknad.api.søknad.jobb.SøknadTilJournalføring
+import no.nav.tiltakspenger.soknad.api.søknad.jobb.SøknadTilSaksbehandling
+import no.nav.tiltakspenger.soknad.api.søknad.jobb.SøknadUtenSaksnummer
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * In-memory [SøknadRepo] for e2e-tester som ikke tester noe databasespesifikt.
- * Filtreringen speiler where-klausulene i [no.nav.tiltakspenger.soknad.api.soknad.SøknadPostgresRepo], som har sin egen test mot ekte Postgres.
+ * Filtreringen speiler where-klausulene i [no.nav.tiltakspenger.soknad.api.søknad.infra.repo.SøknadPostgresRepo], som har sin egen test mot ekte Postgres.
  */
 class FakeSøknadRepo : SøknadRepo {
     private val søknader = ConcurrentHashMap<SøknadId, MottattSøknad>()

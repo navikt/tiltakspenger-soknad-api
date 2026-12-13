@@ -6,10 +6,10 @@ import arrow.core.Either
 import arrow.core.Nel
 import arrow.core.right
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvKlient
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvSjekkResultat
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.Status
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.AvKlient
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.http.AvSjekkResultat
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.http.Status
 
 /**
  * Fake for [AvKlient], som melder alle vedlegg rene.

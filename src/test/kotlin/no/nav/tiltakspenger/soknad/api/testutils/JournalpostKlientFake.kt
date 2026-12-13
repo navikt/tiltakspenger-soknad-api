@@ -4,9 +4,9 @@ import arrow.atomic.Atomic
 import arrow.core.Either
 import arrow.core.right
 import no.nav.tiltakspenger.libs.common.JournalpostId
-import no.nav.tiltakspenger.soknad.api.dokarkiv.KunneIkkeJournalføre
-import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.JournalpostKlient
-import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.JournalpostRequest
+import no.nav.tiltakspenger.soknad.api.journalføring.KunneIkkeJournalføre
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.JournalpostKlient
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.http.JournalpostRequest
 
 /**
  * Fake for [JournalpostKlient], som kvitterer med en ny journalpost-ID per kall.

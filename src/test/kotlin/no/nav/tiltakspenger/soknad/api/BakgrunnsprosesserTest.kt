@@ -27,7 +27,7 @@ import no.nav.tiltakspenger.soknad.api.infra.jobber
 import no.nav.tiltakspenger.soknad.api.infra.kafkaConsumers
 import no.nav.tiltakspenger.soknad.api.infra.ktorSetup
 import no.nav.tiltakspenger.soknad.api.infra.start
-import no.nav.tiltakspenger.soknad.api.soknad.validering.søknad
+import no.nav.tiltakspenger.soknad.api.søknad.validering.søknad
 import no.nav.tiltakspenger.soknad.api.testutils.TestApplicationContext
 import no.nav.tiltakspenger.soknad.api.testutils.enkelPdf
 import no.nav.tiltakspenger.soknad.api.testutils.søkerRespons

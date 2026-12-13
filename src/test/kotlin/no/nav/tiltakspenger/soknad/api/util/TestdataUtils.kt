@@ -7,10 +7,10 @@ import no.nav.tiltakspenger.libs.common.SøknadId
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.texas.client.TexasIntrospectionResponse
-import no.nav.tiltakspenger.soknad.api.pdl.Navn
-import no.nav.tiltakspenger.soknad.api.soknad.MottattSøknad
-import no.nav.tiltakspenger.soknad.api.soknad.SpørsmålsbesvarelserDTO
-import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
+import no.nav.tiltakspenger.soknad.api.person.Navn
+import no.nav.tiltakspenger.soknad.api.søknad.MottattSøknad
+import no.nav.tiltakspenger.soknad.api.søknad.SpørsmålsbesvarelserDTO
+import no.nav.tiltakspenger.soknad.api.søknad.validering.spørsmålsbesvarelser
 import no.nav.tiltakspenger.soknad.api.testutils.nyttTestFødselsnummer
 import no.nav.tiltakspenger.soknad.api.vedlegg.Vedlegg
 import java.time.LocalDateTime

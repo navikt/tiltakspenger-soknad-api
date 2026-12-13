@@ -11,8 +11,8 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.server.testing.ApplicationTestBuilder
 import no.nav.tiltakspenger.soknad.api.SØKNAD_PATH
-import no.nav.tiltakspenger.soknad.api.soknad.validering.spørsmålsbesvarelser
-import no.nav.tiltakspenger.soknad.api.soknad.validering.toJsonString
+import no.nav.tiltakspenger.soknad.api.søknad.validering.spørsmålsbesvarelser
+import no.nav.tiltakspenger.soknad.api.søknad.validering.toJsonString
 
 /**
  * Sender en ekte multipart-body inn på søknadsruta, slik at både multipart-parsingen og valideringen kjører.

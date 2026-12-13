@@ -6,8 +6,8 @@ import no.nav.tiltakspenger.libs.tiltak.TiltakResponsDTO.TiltakTypeDTO
 import no.nav.tiltakspenger.libs.tiltak.toTiltakstypeSomGirRett
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.TiltakstypeSomGirRett
 import no.nav.tiltakspenger.soknad.api.tiltak.Deltakelsesperiode
-import no.nav.tiltakspenger.soknad.api.tiltak.infra.TiltaksdeltakelseDto
-import no.nav.tiltakspenger.soknad.api.tiltak.infra.tilArenakode
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.routes.TiltaksdeltakelseDto
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.routes.tilArenakode
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 

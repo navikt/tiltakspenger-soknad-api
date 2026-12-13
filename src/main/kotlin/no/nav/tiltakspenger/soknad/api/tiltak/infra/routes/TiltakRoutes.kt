@@ -13,11 +13,11 @@ import no.nav.tiltakspenger.libs.common.CorrelationId
 import no.nav.tiltakspenger.libs.ktor.common.respond500InternalServerError
 import no.nav.tiltakspenger.libs.texas.TexasPrincipalExternalUser
 import no.nav.tiltakspenger.soknad.api.TILTAK_PATH
-import no.nav.tiltakspenger.soknad.api.metrics.MetricsCollector
-import no.nav.tiltakspenger.soknad.api.pdl.AdressebeskyttelseGradering.UGRADERT
-import no.nav.tiltakspenger.soknad.api.pdl.infra.PdlService
-import no.nav.tiltakspenger.soknad.api.tiltak.infra.TiltakService
-import no.nav.tiltakspenger.soknad.api.tiltak.infra.TiltaksdeltakelseDto
+import no.nav.tiltakspenger.soknad.api.infra.metrics.MetricsCollector
+import no.nav.tiltakspenger.soknad.api.person.infra.PdlService
+import no.nav.tiltakspenger.soknad.api.person.infra.http.AdressebeskyttelseGradering.UGRADERT
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.http.TiltakService
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.routes.TiltaksdeltakelseDto
 
 data class TiltakDto(
     val tiltak: List<TiltaksdeltakelseDto>,

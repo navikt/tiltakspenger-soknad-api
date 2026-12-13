@@ -12,32 +12,32 @@ import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.pdl.PdlIdentklient
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.tiltakshistorikk.TiltakshistorikkHenter
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.tiltakshistorikk.TiltakshistorikkKlient
 import no.nav.tiltakspenger.soknad.api.Configuration
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvKlient
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.AvService
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.ClamAvClient
-import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.DokarkivClient
-import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.DokarkivService
-import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.JournalpostKlient
-import no.nav.tiltakspenger.soknad.api.identhendelse.infra.IdenthendelseConsumer
 import no.nav.tiltakspenger.soknad.api.identhendelse.infra.IdenthendelseService
-import no.nav.tiltakspenger.soknad.api.metrics.MetricsCollector
+import no.nav.tiltakspenger.soknad.api.identhendelse.infra.kafka.IdenthendelseConsumer
+import no.nav.tiltakspenger.soknad.api.infra.metrics.MetricsCollector
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.DokarkivService
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.JournalforingService
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.JournalpostKlient
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.http.DokarkivClient
 import no.nav.tiltakspenger.soknad.api.pdf.PdfGenerator
 import no.nav.tiltakspenger.soknad.api.pdf.PdfService
 import no.nav.tiltakspenger.soknad.api.pdf.PdfServiceImpl
-import no.nav.tiltakspenger.soknad.api.pdf.infra.PdfClient
-import no.nav.tiltakspenger.soknad.api.pdl.client.infra.PdlClient
-import no.nav.tiltakspenger.soknad.api.pdl.client.infra.PersonKlient
-import no.nav.tiltakspenger.soknad.api.pdl.infra.PdlService
-import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingApiKlient
-import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingKlient
-import no.nav.tiltakspenger.soknad.api.soknad.BehandlingsutfallService
-import no.nav.tiltakspenger.soknad.api.soknad.NySøknadService
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.infra.JournalførSøknadJobb
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.infra.KnyttSøknadTilSakJobb
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.infra.SendSøknadTilSaksbehandlingJobb
-import no.nav.tiltakspenger.soknad.api.soknad.jobb.journalforing.infra.JournalforingService
-import no.nav.tiltakspenger.soknad.api.tiltak.infra.TiltakService
+import no.nav.tiltakspenger.soknad.api.pdf.infra.http.PdfClient
+import no.nav.tiltakspenger.soknad.api.person.infra.PdlService
+import no.nav.tiltakspenger.soknad.api.person.infra.http.PdlClient
+import no.nav.tiltakspenger.soknad.api.person.infra.http.PersonKlient
+import no.nav.tiltakspenger.soknad.api.saksbehandling.SaksbehandlingKlient
+import no.nav.tiltakspenger.soknad.api.saksbehandling.infra.http.SaksbehandlingApiKlient
+import no.nav.tiltakspenger.soknad.api.søknad.BehandlingsutfallService
+import no.nav.tiltakspenger.soknad.api.søknad.NySøknadService
+import no.nav.tiltakspenger.soknad.api.søknad.SøknadRepo
+import no.nav.tiltakspenger.soknad.api.søknad.infra.jobb.JournalførSøknadJobb
+import no.nav.tiltakspenger.soknad.api.søknad.infra.jobb.KnyttSøknadTilSakJobb
+import no.nav.tiltakspenger.soknad.api.søknad.infra.jobb.SendSøknadTilSaksbehandlingJobb
+import no.nav.tiltakspenger.soknad.api.tiltak.infra.http.TiltakService
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.AvKlient
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.AvService
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.http.ClamAvClient
 import java.time.Clock
 
 /**
@@ -45,7 +45,7 @@ import java.time.Clock
  * Alt bygges `by lazy` og er `open`, slik at en test-kontekst kan overstyre enkeltavhengigheter med fakes uten at basen rekker å bygge produksjonsvarianten først.
  *
  * Konteksten leser [Configuration] selv, men gjør ingen I/O ved konstruksjon.
- * Derfor tas datasource-avhengigheten inn ferdig som [søknadRepo] — [no.nav.tiltakspenger.soknad.api.db.DataSourceSetup] kobler til ved konstruksjon, og en kontekst som gjorde det kunne ikke vært bygget i en test.
+ * Derfor tas datasource-avhengigheten inn ferdig som [søknadRepo] — [no.nav.tiltakspenger.soknad.api.infra.db.DataSourceSetup] kobler til ved konstruksjon, og en kontekst som gjorde det kunne ikke vært bygget i en test.
  * Av samme grunn tas [meterRegistry] inn: registeret konstrueres i komposisjonsroten, slik at målingene havner i det samme registeret som `/metrics` skraper.
  */
 open class ApplicationContext(
@@ -69,7 +69,7 @@ open class ApplicationContext(
      * Loggeren til søknadsruta, med samme navn som da ruta lagde den selv.
      * Injiseres slik at testene kan fange loggen og se at den ikke inneholder personopplysninger.
      */
-    open val søknadRoutesLogger: KLogger = KotlinLogging.logger("no.nav.tiltakspenger.soknad.api.soknad.routes.SøknadRoutes")
+    open val søknadRoutesLogger: KLogger = KotlinLogging.logger("no.nav.tiltakspenger.soknad.api.søknad.infra.routes.SøknadRoutes")
 
     open val sikkerlogg: Sikkerlogg by lazy {
         KotlinLoggingSikkerlogg(

@@ -2,7 +2,8 @@ package no.nav.tiltakspenger.soknad.api.identhendelse.infra
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadRepo
+import no.nav.tiltakspenger.soknad.api.identhendelse.infra.kafka.IdenthendelseDto
+import no.nav.tiltakspenger.soknad.api.søknad.SøknadRepo
 import java.util.UUID
 
 class IdenthendelseService(

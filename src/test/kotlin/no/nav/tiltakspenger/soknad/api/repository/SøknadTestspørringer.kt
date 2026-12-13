@@ -4,9 +4,9 @@ import kotliquery.queryOf
 import kotliquery.sessionOf
 import no.nav.tiltakspenger.libs.common.JournalpostId
 import no.nav.tiltakspenger.libs.common.SøknadId
-import no.nav.tiltakspenger.soknad.api.domain.toSøknadDbJson
-import no.nav.tiltakspenger.soknad.api.soknad.MottattSøknad
-import no.nav.tiltakspenger.soknad.api.soknad.toSpørsmålsbesvarelserDbJson
+import no.nav.tiltakspenger.soknad.api.søknad.MottattSøknad
+import no.nav.tiltakspenger.soknad.api.søknad.toSpørsmålsbesvarelserDbJson
+import no.nav.tiltakspenger.soknad.api.søknad.toSøknadDbJson
 import no.nav.tiltakspenger.soknad.api.vedlegg.vedleggDbJson
 import javax.sql.DataSource
 

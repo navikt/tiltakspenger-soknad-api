@@ -6,8 +6,8 @@ import no.nav.tiltakspenger.libs.ktor.common.oppstart.prometheusMeterRegistry
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.startApp
 import no.nav.tiltakspenger.libs.tid.zoneIdOslo
 import no.nav.tiltakspenger.soknad.api.Configuration
-import no.nav.tiltakspenger.soknad.api.db.DataSourceSetup
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadPostgresRepo
+import no.nav.tiltakspenger.soknad.api.infra.db.DataSourceSetup
+import no.nav.tiltakspenger.soknad.api.søknad.infra.repo.SøknadPostgresRepo
 import java.time.Clock
 
 fun main() {

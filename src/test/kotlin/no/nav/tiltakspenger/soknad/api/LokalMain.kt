@@ -7,9 +7,9 @@ import no.nav.tiltakspenger.libs.lokal.LokalPostgresConfig
 import no.nav.tiltakspenger.libs.lokal.somMelding
 import no.nav.tiltakspenger.libs.lokal.startLokalPostgres
 import no.nav.tiltakspenger.libs.tid.zoneIdOslo
-import no.nav.tiltakspenger.soknad.api.db.DataSourceSetup
+import no.nav.tiltakspenger.soknad.api.infra.db.DataSourceSetup
 import no.nav.tiltakspenger.soknad.api.infra.start
-import no.nav.tiltakspenger.soknad.api.soknad.SøknadPostgresRepo
+import no.nav.tiltakspenger.soknad.api.søknad.infra.repo.SøknadPostgresRepo
 import java.time.Clock
 import kotlin.system.exitProcess
 

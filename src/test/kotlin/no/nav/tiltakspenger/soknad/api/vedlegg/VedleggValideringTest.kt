@@ -4,7 +4,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.tiltakspenger.soknad.api.util.Detect
-import no.nav.tiltakspenger.soknad.api.vedlegg.infra.erLesbarPdf
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.validering.erLesbarPdf
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.junit.jupiter.api.Test

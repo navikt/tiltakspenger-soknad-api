@@ -6,12 +6,12 @@ import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.pdl.PdlIdentklient
 import no.nav.tiltakspenger.libs.tiltaksdeltakelse.infra.http.tiltakshistorikk.TiltakshistorikkKlient
-import no.nav.tiltakspenger.soknad.api.antivirus.infra.ClamAvClient
-import no.nav.tiltakspenger.soknad.api.dokarkiv.infra.DokarkivClient
 import no.nav.tiltakspenger.soknad.api.infra.ApplicationContext
-import no.nav.tiltakspenger.soknad.api.pdf.infra.PdfClient
-import no.nav.tiltakspenger.soknad.api.pdl.client.infra.PdlClient
-import no.nav.tiltakspenger.soknad.api.saksbehandlingApi.infra.SaksbehandlingApiKlient
+import no.nav.tiltakspenger.soknad.api.journalføring.infra.http.DokarkivClient
+import no.nav.tiltakspenger.soknad.api.pdf.infra.http.PdfClient
+import no.nav.tiltakspenger.soknad.api.person.infra.http.PdlClient
+import no.nav.tiltakspenger.soknad.api.saksbehandling.infra.http.SaksbehandlingApiKlient
+import no.nav.tiltakspenger.soknad.api.vedlegg.infra.http.ClamAvClient
 import java.time.Clock
 
 /**
@@ -46,7 +46,7 @@ open class TestApplicationContext(
 
     override val texasClient = TexasClientFake(clock)
 
-    override val søknadRoutesLogger = Loggfanger(name = "no.nav.tiltakspenger.soknad.api.soknad.routes.SøknadRoutes")
+    override val søknadRoutesLogger = Loggfanger(name = "no.nav.tiltakspenger.soknad.api.søknad.infra.routes.SøknadRoutes")
 
     override val sikkerlogg = Sikkerloggfanger()
 

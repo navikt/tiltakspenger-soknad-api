@@ -31,10 +31,10 @@ import no.nav.tiltakspenger.soknad.api.PERSONALIA_PATH
 import no.nav.tiltakspenger.soknad.api.SAKSBEHANDLING_PATH
 import no.nav.tiltakspenger.soknad.api.SØKNAD_PATH
 import no.nav.tiltakspenger.soknad.api.TILTAK_PATH
-import no.nav.tiltakspenger.soknad.api.metrics.metricRoutes
-import no.nav.tiltakspenger.soknad.api.pdl.infra.routes.pdlRoutes
-import no.nav.tiltakspenger.soknad.api.soknad.infra.routes.behandlingsutfallRoutes
-import no.nav.tiltakspenger.soknad.api.soknad.infra.routes.søknadRoutes
+import no.nav.tiltakspenger.soknad.api.infra.metrics.metricRoutes
+import no.nav.tiltakspenger.soknad.api.person.infra.routes.pdlRoutes
+import no.nav.tiltakspenger.soknad.api.søknad.infra.routes.behandlingsutfallRoutes
+import no.nav.tiltakspenger.soknad.api.søknad.infra.routes.søknadRoutes
 import no.nav.tiltakspenger.soknad.api.tiltak.infra.routes.tiltakRoutes
 import java.util.UUID.randomUUID
 import kotlin.coroutines.cancellation.CancellationException
