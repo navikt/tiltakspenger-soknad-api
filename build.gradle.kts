@@ -121,7 +121,7 @@ dependencies {
     implementation("org.apache.pdfbox:pdfbox:$pdfboxVersion")
 
     // Apache Tika
-    implementation("org.apache.tika:tika-core:4.0.0")
+    implementation("org.apache.tika:tika-core:4.1.0")
 
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     // Ktor-klienten brukes kun av testApplication sin innebygde klient i rute-testene; produksjonskoden går via libs httpklient.
