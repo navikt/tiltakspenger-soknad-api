@@ -4,7 +4,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 val ktorVersion = "3.6.0"
 val kotestVersion = "6.2.4"
-val lz4Version = "1.12.0"
+val lz4Version = "1.12.1"
 val jacksonVersion = "3.2.4"
 val jacksonAnnotationsVersion = "2.22"
 val kotlinxCoroutinesVersion = "1.11.0"
